@@ -114,10 +114,10 @@ export function TranscribeDialog() {
               label={t('transcribe.model')}
               value={model}
               onChange={setModel}
-              options={(['tiny', 'base', 'small'] as const).map((m) => ({
+              options={(['tiny', 'base', 'small', 'gemini'] as const).map((m) => ({
                 value: m,
-                label: m[0].toUpperCase() + m.slice(1),
-                title: t(`transcribe.model.${m}` as MessageKey),
+                label: m === 'gemini' ? 'Gemini' : m[0].toUpperCase() + m.slice(1),
+                title: m === 'gemini' ? 'Gemini API' : t(`transcribe.model.${m}` as MessageKey),
               }))}
             />
             <p className="mt-2 text-xs text-muted">

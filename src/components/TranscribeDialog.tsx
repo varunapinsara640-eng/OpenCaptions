@@ -56,6 +56,16 @@ export function TranscribeDialog() {
 
   const start = async () => {
     setError(null)
+    if (model === 'gemini') {
+      const cleanKey = geminiKey.trim()
+      if (!cleanKey) {
+        setError('Gemini API key is missing. Enter it in the Transcribe dialog.')
+        return
+      }
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem('opencaptions_gemini_api_key', cleanKey)
+      }
+    }
     abort.current = new AbortController()
     setProgress({ stage: 'download', progress: 0 })
     try {

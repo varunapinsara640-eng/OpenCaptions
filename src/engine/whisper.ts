@@ -86,7 +86,8 @@ export async function createWhisper(
 }
 
 /** Detect the spoken language from (up to) the first 30 s of 16 kHz audio. */
-export async function detectLanguage(h: WhisperHandle, audio: Float32Array): Promise<{ language: string; probability: number }> {
+export async function detectLanguage(h: WhisperHandle | null, audio: Float32Array): Promise<{ language: string; probability: number }> {
+  if (!h || isGeminiModel(h.model)) return { language: 'si', probability: 1 }
   // The Hinglish fine-tune always writes Roman Hindi; its language head isn't meaningful.
   if (isHinglishModel(h.model)) return { language: 'hi', probability: 1 }
   const cfg = h.asr.model.generation_config
@@ -116,11 +117,11 @@ const SILENT_PEAK = 0.01
  * so they are relative to the whole media.
  */
 export async function transcribeWindow(
-  h: WhisperHandle,
+  h: WhisperHandle | null,
   audio: Float32Array,
   opts: { language: string; offsetSec?: number; idPrefix?: string },
 ): Promise<Word[]> {
-  if (isGeminiModel(h.model)) {
+  if (!h || isGeminiModel(h.model)) {
     const apiKey =
       (typeof globalThis.localStorage !== 'undefined'
         ? globalThis.localStorage.getItem('opencaptions_gemini_api_key')?.trim()

@@ -221,11 +221,11 @@ async function transcribeWithGemini(
     ? ' (language code: "' + opts.language + '")'
     : ' (auto-detect language, write Sinhala in Sinhala Unicode script if Sinhala is spoken)'
   const promptText =
-    'Transcribe the spoken words in this audio clip' +
+    'Transcribe this audio quickly into concise caption phrases' +
     langHint +
-    '. Return ONLY a raw JSON array of objects [{"text":"word","start":0.0,"end":0.4}] with timestamps in seconds between 0 and ' +
+    '. Return ONLY a raw JSON array [{"text":"phrase","start":0.0,"end":1.2}] with timestamps in seconds between 0 and ' +
     winDur.toFixed(2) +
-    '. No markdown.'
+    '. Keep each phrase short (2-5 words). No markdown.'
   const res = await fetch(
     'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' +
       encodeURIComponent(apiKey),
@@ -249,8 +249,48 @@ async function transcribeWithGemini(
   }
   const json = await res.json()
   const raw: string = json?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() ?? '[]'
-  const cleaned = raw.replace(/^`(?:json)?\s*|\s*`$/gi, '').trim()
-  const items: Array<{ text?: string; start?: number; end?: number }> = JSON.parse(cleaned)
+  const cleaned = raw
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim()
+
+  const arrayMatch = cleaned.match(/\[[\s\S]*\]/)
+  const jsonCandidate = arrayMatch ? arrayMatch[0] : cleaned
+
+  function parseTranscriptItems(src: string): Array<{ text?: string; start?: number; end?: number }> {
+    try {
+      const parsed = JSON.parse(src)
+      return Array.isArray(parsed) ? parsed : []
+    } catch {
+      // Fix trailing commas before ] or } and escape unescaped newlines inside strings
+      const repaired = src
+        .replace(/,\s*([}\]])/g, '$1')
+        .replace(/([\r\n]+)/g, ' ')
+      try {
+        const parsed2 = JSON.parse(repaired)
+        return Array.isArray(parsed2) ? parsed2 : []
+      } catch {
+        // Fallback: extract {"text": "...", "start": ..., "end": ...} objects individually
+        const objRegex = /\{[^{}]*"text"\s*:\s*"([\s\S]*?)"[^{}]*\}/g
+        const out: Array<{ text?: string; start?: number; end?: number }> = []
+        let m: RegExpExecArray | null
+        while ((m = objRegex.exec(repaired)) !== null) {
+          const block = m[0]
+          const startMatch = /"start"\s*:\s*([0-9.]+)/.exec(block)
+          const endMatch = /"end"\s*:\s*([0-9.]+)/.exec(block)
+          out.push({
+            text: m[1].replace(/\\"/g, '"').replace(/\\n/g, ' ').trim(),
+            start: startMatch ? Number(startMatch[1]) : 0,
+            end: endMatch ? Number(endMatch[1]) : 0,
+          })
+        }
+        if (out.length > 0) return out
+        throw new Error('Could not parse Gemini transcript JSON: ' + cleaned.slice(0, 200))
+      }
+    }
+  }
+
+  const items = parseTranscriptItems(jsonCandidate)
   return items
     .filter((w) => typeof w.text === 'string' && w.text.trim().length > 0)
     .map((w, idx) => {

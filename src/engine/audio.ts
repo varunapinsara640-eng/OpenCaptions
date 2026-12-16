@@ -153,3 +153,40 @@ export function splitIntoWindows(
   if (duration - start > 0.05 || windows.length === 0) windows.push({ start, end: duration })
   return windows
 }
+
+/**
+ * Band-focuses 16 kHz mono audio around human speech (~140 Hz - 3.8 kHz)
+ * to reduce heavy bass/drum/cymbal bleed from background music before analysis.
+ */
+export function emphasizeVoiceForSpeech(audio: Float32Array, sampleRate = SAMPLE_RATE): Float32Array {
+  if (audio.length === 0) return audio;
+  const out = new Float32Array(audio.length);
+
+  // High-pass (~140 Hz) to cut bass/kick rumble
+  const hpCutoff = 140;
+  const hpDt = 1 / sampleRate;
+  const hpRc = 1 / (2 * Math.PI * hpCutoff);
+  const hpAlpha = hpRc / (hpRc + hpDt);
+
+  // Low-pass (~3800 Hz) to cut sharp high-hat/cymbal hiss
+  const lpCutoff = 3800;
+  const lpRc = 1 / (2 * Math.PI * lpCutoff);
+  const lpAlpha = hpDt / (lpRc + hpDt);
+
+  let prevIn = audio[0];
+  let prevHp = 0;
+  let prevLp = audio[0];
+
+  for (let i = 0; i < audio.length; i++) {
+    const x = audio[i];
+    const hp = hpAlpha * (prevHp + x - prevIn);
+    prevIn = x;
+    prevHp = hp;
+
+    const lp = prevLp + lpAlpha * (hp - prevLp);
+    prevLp = lp;
+    out[i] = lp;
+  }
+
+  return out;
+}

@@ -4,6 +4,7 @@
  */
 import { env, pipeline, Tensor } from '@huggingface/transformers'
 import { dtypeFor, isGeminiModel, isHinglishModel, MODEL_IDS, MODEL_REVISIONS, WASM_ONLY } from './models'
+import { emphasizeVoiceForSpeech } from './audio'
 import type { Device, ModelSize, ProgressCallback, Word } from './types'
 
 /** Structural type of the bits of the ASR pipeline we use (keeps us off library-internal types). */
@@ -140,10 +141,16 @@ export async function transcribeWindow(
   if (peak < SILENT_PEAK) return []
   const offset = opts.offsetSec ?? 0
   const winDur = audio.length / 16000
-  const result = await h.asr(audio, {
+  const effectiveLang = isHinglishModel(h.model)
+    ? 'en'
+    : !opts.language || opts.language === 'auto'
+      ? 'si'
+      : opts.language;
+  const speechFocusedAudio = emphasizeVoiceForSpeech(audio, 16000);
+  const result = await h.asr(speechFocusedAudio, {
     return_timestamps: 'word',
     // The Hinglish model is prompted with the English token (it writes Roman script).
-    language: isHinglishModel(h.model) ? 'en' : opts.language,
+    language: effectiveLang,
     task: 'transcribe',
   })
   const words: Word[] = []
@@ -258,36 +265,80 @@ async function transcribeWithGemini(
   const jsonCandidate = arrayMatch ? arrayMatch[0] : cleaned
 
   function parseTranscriptItems(src: string): Array<{ text?: string; start?: number; end?: number }> {
+    const trimmed = src.trim();
+    if (!trimmed) return [];
+
+    // 1. Direct JSON parse
     try {
-      const parsed = JSON.parse(src)
-      return Array.isArray(parsed) ? parsed : []
+      const direct = JSON.parse(trimmed);
+      if (Array.isArray(direct)) return direct;
     } catch {
-      // Fix trailing commas before ] or } and escape unescaped newlines inside strings
-      const repaired = src
-        .replace(/,\s*([}\]])/g, '$1')
-        .replace(/([\r\n]+)/g, ' ')
-      try {
-        const parsed2 = JSON.parse(repaired)
-        return Array.isArray(parsed2) ? parsed2 : []
-      } catch {
-        // Fallback: extract {"text": "...", "start": ..., "end": ...} objects individually
-        const objRegex = /\{[^{}]*"text"\s*:\s*"([\s\S]*?)"[^{}]*\}/g
-        const out: Array<{ text?: string; start?: number; end?: number }> = []
-        let m: RegExpExecArray | null
-        while ((m = objRegex.exec(repaired)) !== null) {
-          const block = m[0]
-          const startMatch = /"start"\s*:\s*([0-9.]+)/.exec(block)
-          const endMatch = /"end"\s*:\s*([0-9.]+)/.exec(block)
-          out.push({
-            text: m[1].replace(/\\"/g, '"').replace(/\\n/g, ' ').trim(),
-            start: startMatch ? Number(startMatch[1]) : 0,
-            end: endMatch ? Number(endMatch[1]) : 0,
-          })
-        }
-        if (out.length > 0) return out
-        throw new Error('Could not parse Gemini transcript JSON: ' + cleaned.slice(0, 200))
+      // continue to repair / fallback
+    }
+
+    // 2. Repair common Gemini JSON issues (trailing commas, raw newlines, truncated closing brackets/quotes)
+    let repaired = trimmed
+      .replace(/,\s*([}\]])/g, "$1")
+      .replace(/[\r\n]+/g, " ");
+
+    // If there is an odd number of unescaped double quotes, close the trailing quote
+    const unescapedQuotes = repaired.match(/(?<!\\)"/g);
+    if (unescapedQuotes && unescapedQuotes.length % 2 === 1) {
+      repaired += '"';
+    }
+
+    // Balance unclosed { or [
+    let braces = 0;
+    let brackets = 0;
+    let inString = false;
+    for (let i = 0; i < repaired.length; i++) {
+      const ch = repaired[i];
+      const prev = i > 0 ? repaired[i - 1] : "";
+      if (ch === '"' && prev !== "\\") inString = !inString;
+      if (!inString) {
+        if (ch === "{") braces++;
+        else if (ch === "}") braces = Math.max(0, braces - 1);
+        else if (ch === "[") brackets++;
+        else if (ch === "]") brackets = Math.max(0, brackets - 1);
       }
     }
+    while (braces-- > 0) repaired += "}";
+    while (brackets-- > 0) repaired += "]";
+
+    try {
+      const parsedRepaired = JSON.parse(repaired);
+      if (Array.isArray(parsedRepaired)) return parsedRepaired;
+    } catch {
+      // continue to field extraction fallback
+    }
+
+    // 3. Extract any {"text": "...", "start": ..., "end": ...} entries even from broken/truncated JSON
+    const results: Array<{ text?: string; start?: number; end?: number }> = [];
+    const textPattern = /"text"\s*:\s*"((?:\\.|[^"\\])*)"/g;
+    let match: RegExpExecArray | null;
+    while ((match = textPattern.exec(repaired)) !== null) {
+      const rawText = match[1];
+      let decodedText = rawText;
+      try {
+        decodedText = JSON.parse('"' + rawText + '"');
+      } catch {
+        decodedText = rawText.replace(/\\"/g, '"').replace(/\\n/g, " ");
+      }
+      const windowSlice = repaired.slice(Math.max(0, match.index - 40), Math.min(repaired.length, match.index + rawText.length + 80));
+      const startM = /"start"\s*:\s*([0-9]+(?:\.[0-9]+)?)/.exec(windowSlice);
+      const endM = /"end"\s*:\s*([0-9]+(?:\.[0-9]+)?)/.exec(windowSlice);
+      if (decodedText.trim()) {
+        results.push({
+          text: decodedText.trim(),
+          start: startM ? Number(startM[1]) : 0,
+          end: endM ? Number(endM[1]) : 0,
+        });
+      }
+    }
+
+    if (results.length > 0) return results;
+
+    throw new Error("Could not parse Gemini transcript output: " + trimmed.slice(0, 180));
   }
 
   const items = parseTranscriptItems(jsonCandidate)

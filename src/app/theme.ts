@@ -29,9 +29,9 @@ export const THEME_COLOR: Record<Theme, string> = {
 
 /** Three swatches per theme for pickers: background, surface, accent. */
 export const THEME_SWATCH: Record<Theme, [string, string, string]> = {
-  dark: ['#0b0b12', '#1b1b27', '#1877F2'],
+  dark: ['#0b0b12', '#1b1b27', '#00aaff'],
   light: ['#fafaf7', '#e9e8e2', '#14141c'],
-  midnight: ['#000000', '#16161c', '#1877F2'],
+  midnight: ['#000000', '#16161c', '#00aaff'],
   sunset: ['#fff6ec', '#fde3cb', '#c2410c'],
   ocean: ['#061420', '#12283d', '#38bdf8'],
   contrast: ['#000000', '#ffffff', '#ffe500'],

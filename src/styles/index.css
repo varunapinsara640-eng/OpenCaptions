@@ -19,7 +19,7 @@
      same lazy Noto faces as --font-sans instead of rendering tofu. */
   --font-mono: 'Geist Mono Variable', 'Noto Sans Bengali', 'Noto Sans Devanagari', 'Noto Sans Tamil', 'Noto Sans Telugu', 'Noto Sans Gujarati', 'Noto Sans Arabic', 'Noto Sans JP', ui-monospace, monospace;
 
-  --color-sun: #1877F2;
+  --color-sun: #00aaff;
   --color-ember: #f97316;
   --color-rose: #ec4899;
   --color-ink: #0b0b12;
@@ -109,7 +109,7 @@
   --oc-muted: #55555f;
   --oc-faint: #66666f;
   --oc-accent: #14141c;
-  --oc-accent-fg: #1877F2;
+  --oc-accent-fg: #00aaff;
   --oc-cut: #be123c;
   --oc-ok: #047857;
   --oc-overlay: rgb(250 250 247 / 0.72);
@@ -123,7 +123,7 @@
 
 .dark,
 [data-theme='dark'] {
-  --oc-brand: #1877F2;
+  --oc-brand: #00aaff;
   --oc-bg: #0b0b12;
   --oc-surface: #12121b;
   --oc-raised: #1b1b27;
@@ -132,7 +132,7 @@
   --oc-fg: #f5f5f4;
   --oc-muted: #a9a9b4;
   --oc-faint: #8f8f9c;
-  --oc-accent: #1877F2;
+  --oc-accent: #00aaff;
   --oc-accent-fg: #0b0b12;
   --oc-cut: #fb7185;
   --oc-ok: #34d399;
@@ -141,7 +141,7 @@
   --oc-glow-b: rgb(236 72 153 / 0.15);
   --oc-glow-c: rgb(249 115 22 / 0.1);
   --oc-hero-ink: #0b0b12;
-  --oc-focus: #1877F2;
+  --oc-focus: #00aaff;
   color-scheme: dark;
 }
 
@@ -253,7 +253,7 @@
     overflow: hidden;
   }
   ::selection {
-    background: #1877F2;
+    background: #00aaff;
     color: #0b0b12;
   }
   :focus-visible {
@@ -298,7 +298,7 @@
 
 @layer components {
   .oc-gradient-text {
-    background: linear-gradient(100deg, #1877F2 0%, #f97316 45%, #ec4899 100%);
+    background: linear-gradient(100deg, #00aaff 0%, #f97316 45%, #ec4899 100%);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
@@ -307,7 +307,7 @@
     border: 1px solid transparent;
     background:
       linear-gradient(var(--oc-surface), var(--oc-surface)) padding-box,
-      linear-gradient(120deg, #1877F2, #f97316, #ec4899) border-box;
+      linear-gradient(120deg, #00aaff, #f97316, #ec4899) border-box;
   }
   .oc-grain {
     position: absolute;
@@ -345,7 +345,7 @@
   }
   /* Gradient-ring drop zone (the ring drifts slowly when motion is allowed). */
   .oc-dropzone {
-    background: linear-gradient(120deg, #1877F2, #f97316, #ec4899, #1877F2) 0 0 / 200% 100%;
+    background: linear-gradient(120deg, #00aaff, #f97316, #ec4899, #00aaff) 0 0 / 200% 100%;
   }
   [data-theme='contrast'] .oc-dropzone {
     background: #ffe500;
@@ -375,7 +375,7 @@
     inline-size: 1.25rem;
     block-size: 2px;
     border-radius: 2px;
-    background: linear-gradient(90deg, #1877F2, #f97316, #ec4899);
+    background: linear-gradient(90deg, #00aaff, #f97316, #ec4899);
   }
   .oc-card {
     border: 1px solid var(--oc-line);
@@ -415,7 +415,7 @@
     color: #9a9aa6;
   }
   .oc-code .k {
-    color: #1877F2;
+    color: #00aaff;
   }
   .oc-code .s {
     color: #86efac;

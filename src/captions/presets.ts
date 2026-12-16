@@ -404,7 +404,7 @@ export const PRESETS: CaptionStyle[] = [
       active: '#FFFFFF',
       emphasis: '#FDE047',
       gradient: ['#F0ABFC', '#A855F7'],
-      activeGradient: ['#67E8F9', '#2563EB'],
+      activeGradient: ['#67E8F9', '#00aaff'],
       glow: 'rgba(168,85,247,0.8)',
       stroke: '#1E0B3B',
       strokeWidth: 0.08,

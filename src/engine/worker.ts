@@ -53,7 +53,7 @@ async function handleRequest(req: WorkerRequest): Promise<void> {
       }
       case 'transcribe': {
         if (!handle) throw new Error('Engine not loaded')
-        const words = await transcribeWindow(handle, req.audio, { language: req.language, offsetSec: req.offsetSec })
+        const words = await transcribeWindow(handle, req.audio, { language: req.language, offsetSec: req.offsetSec, geminiKey: req.geminiKey })
         ctx.postMessage({ id: req.id, type: 'ok', result: words })
         break
       }

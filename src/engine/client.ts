@@ -81,8 +81,13 @@ const workerRunner: WhisperRunner = {
     const copy = audio.slice()
     return call<DetectResult>({ type: 'detect', audio: copy }, undefined, [copy.buffer])
   },
-  transcribeWindow: (audio, { language, offsetSec }) =>
-    call<Word[]>({ type: 'transcribe', audio, language, offsetSec }, undefined, [audio.buffer]),
+  transcribeWindow: (audio, { language, offsetSec }) => {
+    const geminiKey =
+      typeof globalThis.localStorage !== 'undefined'
+        ? globalThis.localStorage.getItem('opencaptions_gemini_api_key')?.trim()
+        : undefined
+    return call<Word[]>({ type: 'transcribe', audio, language, offsetSec, geminiKey }, undefined, [audio.buffer])
+  },
 }
 
 /**

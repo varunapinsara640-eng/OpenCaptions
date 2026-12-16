@@ -4,7 +4,7 @@ import type { Device, EngineProgress, ModelSize, Word } from './types'
 export type WorkerRequest =
   | { id: number; type: 'load'; model: ModelSize; device: Device }
   | { id: number; type: 'detect'; audio: Float32Array }
-  | { id: number; type: 'transcribe'; audio: Float32Array; language: string; offsetSec: number }
+  | { id: number; type: 'transcribe'; audio: Float32Array; language: string; offsetSec: number; geminiKey?: string }
 
 export interface LoadResult {
   model: ModelSize

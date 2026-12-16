@@ -119,10 +119,11 @@ const SILENT_PEAK = 0.01
 export async function transcribeWindow(
   h: WhisperHandle | null,
   audio: Float32Array,
-  opts: { language: string; offsetSec?: number; idPrefix?: string },
+  opts: { language: string; offsetSec?: number; idPrefix?: string; geminiKey?: string },
 ): Promise<Word[]> {
   if (!h || isGeminiModel(h.model)) {
     const apiKey =
+      opts.geminiKey?.trim() ||
       (typeof globalThis.localStorage !== 'undefined'
         ? globalThis.localStorage.getItem('opencaptions_gemini_api_key')?.trim()
         : '') ||

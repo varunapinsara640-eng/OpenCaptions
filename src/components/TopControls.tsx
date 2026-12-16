@@ -90,7 +90,7 @@ export function PaletteButton({ className = 'inline-flex' }: { className?: strin
 }
 
 /** Theme, language, shortcuts and GitHub — shared by landing and editor headers. */
-export function TopControls({ showShortcuts = true, githubClassName }: { showShortcuts?: boolean; githubClassName?: string }) {
+export function TopControls({ showShortcuts = true, }: { showShortcuts?: boolean; }) {
   const t = useT()
   return (
     <div className="flex items-center gap-0.5">

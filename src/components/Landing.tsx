@@ -7,7 +7,7 @@ import { friendlyErrorKey, isLikelyVideo, LARGE_FILE_BYTES } from '../app/errors
 import { useT } from '../i18n'
 import { formatBytes } from '../lib/media'
 import { Logo, Wordmark } from './Logo'
-import { REPO_URL, TopControls, GithubIcon } from './TopControls'
+import {  TopControls } from './TopControls'
 import { Button } from './ui'
 import { cx } from '../lib/cx'
 import { afterSettle } from '../lib/after-settle'

@@ -215,6 +215,8 @@ export const en = {
   'transcribe.model.tiny': 'Tiny · fastest',
   'transcribe.model.base': 'Base · balanced',
   'transcribe.model.small': 'Small · most accurate',
+  'transcribe.model.hinglish': 'Hinglish · Roman script',
+  'transcribe.model.gemini': 'Gemini · cloud API (Sinhala & multilingual)',
   'transcribe.language': 'Language',
   'transcribe.auto': 'Detect automatically',
   'transcribe.device': 'Uses WebGPU when available, otherwise WebAssembly.',

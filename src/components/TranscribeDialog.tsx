@@ -121,7 +121,7 @@ export function TranscribeDialog() {
               }))}
             />
             <p className="mt-2 text-xs text-muted">
-              {hinglishOn ? t('transcribe.model.hinglish') : t(`transcribe.model.${model}` as MessageKey)} · {t('transcribe.firstRun', { size })}
+              {model === 'gemini' ? t('transcribe.model.gemini') : hinglishOn ? t('transcribe.model.hinglish') : t(`transcribe.model.${model}` as MessageKey)}{model === 'gemini' ? '' : ` · ${t('transcribe.firstRun', { size })}`}
             </p>
           </section>
           {model === 'gemini' && (

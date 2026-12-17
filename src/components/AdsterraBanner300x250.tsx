@@ -6,7 +6,7 @@ export function AdsterraBanner300x250({ className = '' }: AdsterraBanner300x250P
   return (
     <div
       data-monetag-zone="325007"
-      className={mt-3 flex flex-col items-center }
+      className={'mt-3 flex flex-col items-center ' + className}
     >
       <span className="mb-1 text-[10px] uppercase tracking-wider text-zinc-400">
         Sponsored

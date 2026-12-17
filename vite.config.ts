@@ -51,8 +51,8 @@ function contentSecurityPolicy(): Plugin {
         }
         const policy = [
           "default-src 'self'",
-          `script-src 'self' 'wasm-unsafe-eval' 'unsafe-inline' https: ${hashes.join(' ')}`.trim(),
-          "style-src 'self' 'unsafe-inline'",
+          `script-src 'self' 'wasm-unsafe-eval' 'unsafe-inline' https: `.trim(),
+          "style-src 'self' 'unsafe-inline' https:",
           "img-src 'self' data: blob: https:",
           "media-src 'self' data: blob:",
           "font-src 'self' data: blob:",

@@ -51,14 +51,15 @@ function contentSecurityPolicy(): Plugin {
         }
         const policy = [
           "default-src 'self'",
-          `script-src 'self' 'wasm-unsafe-eval' ${hashes.join(' ')}`.trim(),
+          `script-src 'self' 'wasm-unsafe-eval' https://bauval.org ${hashes.join(' ')}`.trim(),
           "style-src 'self' 'unsafe-inline'",
-          "img-src 'self' data: blob:",
+          "img-src 'self' data: blob: https:",
           "media-src 'self' data: blob:",
           "font-src 'self' data: blob:",
           // ws://127.0.0.1 / localhost: the optional live-captions relay (`npx opencaptions live`).
-          `connect-src 'self' data: blob: ${hfHosts} ws://127.0.0.1:* ws://localhost:*`,
+          `connect-src 'self' data: blob: https: ${hfHosts} ws://127.0.0.1:* ws://localhost:*`,
           "worker-src 'self' blob:",
+          "frame-src https: blob: data:",
           "manifest-src 'self'",
           "object-src 'none'",
           "base-uri 'self'",

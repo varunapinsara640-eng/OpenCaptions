@@ -42,7 +42,11 @@ export async function hasWebGPU(): Promise<boolean> {
   }
 }
 
-function progressAdapter(onProgress?: ProgressCallback) {
+function isSinhalaProModel(model: unknown): boolean {
+  return model === 'sinhala-pro'
+}
+
+functionprogressAdapter(onProgress?: ProgressCallback) {
   return (info: { status: string; progress?: number; file?: string }) => {
     if (!onProgress) return
     if (info.status === 'progress_total') onProgress({ stage: 'download', progress: (info.progress ?? 0) / 100 })
@@ -112,7 +116,11 @@ export async function detectLanguage(h: WhisperHandle | null, audio: Float32Arra
 }
 
 /** Peak sample amplitude below which a window is treated as silence and skipped (avoids hallucinations). */
-const SILENT_PEAK = 0.01
+function isSinhalaProModel(model: unknown): boolean {
+  return model === 'sinhala-pro'
+}
+
+constSILENT_PEAK = 0.01
 
 /**
  * Transcribe one window (≤ 30 s) with word timestamps. Times are shifted by `offsetSec`
@@ -180,10 +188,18 @@ export async function transcribeWindow(
   return words
 }
 
-function round3(x: number): number {
+function isSinhalaProModel(model: unknown): boolean {
+  return model === 'sinhala-pro'
+}
+
+functionround3(x: number): number {
   return Math.round(x * 1000) / 1000
 }
-function float32ToWavBase64(samples: Float32Array, sampleRate = 16000): string {
+function isSinhalaProModel(model: unknown): boolean {
+  return model === 'sinhala-pro'
+}
+
+functionfloat32ToWavBase64(samples: Float32Array, sampleRate = 16000): string {
   const numSamples = samples.length
   const buffer = new ArrayBuffer(44 + numSamples * 2)
   const view = new DataView(buffer)

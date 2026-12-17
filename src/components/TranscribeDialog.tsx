@@ -131,7 +131,7 @@ export function TranscribeDialog() {
               }))}
             />
             <p className="mt-2 text-xs text-muted">
-              {model === 'sinhala-pro' ? 'Sinhala Pro � Sinhala speech recognition (q8 ONNX)' : model === 'gemini' ? t('transcribe.model.gemini') : hinglishOn ? t('transcribe.model.hinglish') : t(`transcribe.model.${model}` as MessageKey)}{model === 'gemini' ? '' : ` · ${t('transcribe.firstRun', { size })}`}
+              {model === 'sinhala-pro' ? 'Sinhala Pro � Sinhala speech recognition (q8 ONNX)' : model === 'gemini' ? t('transcribe.model.gemini') : hinglishOn ? t('transcribe.model.hinglish') : t(`transcribe.model.${model}` as MessageKey)}{model === 'gemini' ? '' : ` · ${t('transcribe.firstRun', { size })}`}
             </p>
           </section>
           {model === 'gemini' && (

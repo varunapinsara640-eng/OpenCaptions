@@ -1,3 +1,7 @@
+function isSinhalaProModel(model: unknown): boolean {
+  return model === 'sinhala-pro'
+}
+
 /**
  * Whisper inference via transformers.js. Used by the Web Worker in the browser and directly
  * by Node integration tests. Never import this from main-thread code: it pulls in onnxruntime.
@@ -42,9 +46,6 @@ export async function hasWebGPU(): Promise<boolean> {
   }
 }
 
-function isSinhalaProModel(model: unknown): boolean {
-  return model === 'sinhala-pro'
-}
 
 function progressAdapter(onProgress?: ProgressCallback) {
   return (info: { status: string; progress?: number; file?: string }) => {
@@ -116,9 +117,6 @@ export async function detectLanguage(h: WhisperHandle | null, audio: Float32Arra
 }
 
 /** Peak sample amplitude below which a window is treated as silence and skipped (avoids hallucinations). */
-function isSinhalaProModel(model: unknown): boolean {
-  return model === 'sinhala-pro'
-}
 
 constSILENT_PEAK = 0.01
 
@@ -188,15 +186,9 @@ export async function transcribeWindow(
   return words
 }
 
-function isSinhalaProModel(model: unknown): boolean {
-  return model === 'sinhala-pro'
-}
 
 function round3(x: number): number {
   return Math.round(x * 1000) / 1000
-}
-function isSinhalaProModel(model: unknown): boolean {
-  return model === 'sinhala-pro'
 }
 
 function float32ToWavBase64(samples: Float32Array, sampleRate = 16000): string {

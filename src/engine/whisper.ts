@@ -91,6 +91,7 @@ export async function detectLanguage(h: WhisperHandle | null, audio: Float32Arra
   if (!h || isGeminiModel(h.model)) return { language: 'si', probability: 1 }
   // The Hinglish fine-tune always writes Roman Hindi; its language head isn't meaningful.
   if (isHinglishModel(h.model)) return { language: 'hi', probability: 1 }
+  if (isSinhalaProModel(h.model)) return { language: 'si', probability: 1 }
   const cfg = h.asr.model.generation_config
   const langIds = cfg.lang_to_id
   if (!langIds) return { language: 'en', probability: 1 } // English-only checkpoint
@@ -141,8 +142,7 @@ export async function transcribeWindow(
   if (peak < SILENT_PEAK) return []
   const offset = opts.offsetSec ?? 0
   const winDur = audio.length / 16000
-  const effectiveLang = isHinglishModel(h.model)
-    ? 'en'
+  const effectiveLang = isSinhalaProModel(h.model) ? 'si' : isHinglishModel(h.model) ? 'en'
     : !opts.language || opts.language === 'auto'
       ? 'si'
       : opts.language;

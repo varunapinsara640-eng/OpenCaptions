@@ -17,7 +17,7 @@ export const MODEL_REVISIONS: Partial<Record<ModelSize, string>> = {
 }
 
 /** Models that only run on the WASM backend (8-bit MatMulInteger decoder). */
-export const WASM_ONLY: ReadonlySet<ModelSize> = new Set<ModelSize>(['hinglish'])
+export const WASM_ONLY: ReadonlySet<ModelSize> = new Set<ModelSize>(['hinglish', 'sinhala-pro'])
 
 /** Whether a model writes Roman-script Hindi (and needs the English language token). */
 export function isHinglishModel(model: ModelSize): boolean {
@@ -39,12 +39,14 @@ export const MODEL_SIZE_MB: Record<ModelSize, Record<Device, number>> = {
   small: { webgpu: 586, wasm: 249 },
   hinglish: { webgpu: 135, wasm: 135 },
   gemini: { webgpu: 0, wasm: 0 },
+  'sinhala-pro': { webgpu: 446, wasm: 446 },
 }
 
 /** Quantisation per device: fp32 encoder is required for accuracy on WebGPU; q8 is fastest on WASM. */
 export function dtypeFor(device: Device, model?: ModelSize): Record<string, string> {
   // The Hinglish export ships an fp32 encoder (8-bit lost accuracy) and only an 8-bit merged decoder.
   if (model === 'hinglish') return { encoder_model: 'fp32', decoder_model_merged: 'q8' }
+  if (model === 'sinhala-pro') return { encoder_model: 'q8', decoder_model: 'q8', decoder_with_past_model: 'q8' }
   return device === 'webgpu'
     ? { encoder_model: 'fp32', decoder_model_merged: 'q4' }
     : { encoder_model: 'q8', decoder_model_merged: 'q8' }

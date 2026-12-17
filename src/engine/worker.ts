@@ -63,7 +63,7 @@ async function handleRequest(req: WorkerRequest): Promise<void> {
   }
 }
 
-const MODELS: readonly string[] = ['tiny', 'base', 'small', 'hinglish', 'gemini']
+const MODELS: readonly string[] = ['tiny', 'base', 'small', 'hinglish', 'gemini', 'sinhala-pro']
 const DEVICES: readonly string[] = ['webgpu', 'wasm']
 
 /** Accept only the request shapes in ./protocol. */

@@ -151,3 +151,76 @@ export function tightenWordEnds(
     return { ...w, end: round3(Math.min(end, w.end)) }
   })
 }
+
+export interface SpeechSegmentOptions {
+  sampleRate?: number;
+  frameSec?: number;
+  /** Frames above (peakDb + relativeThresholdDb) count as active speech (default -24). */
+  relativeThresholdDb?: number;
+  /** Bridges short pauses between syllables/words inside the same speech phrase (default 0.35 s). */
+  mergeGapSec?: number;
+  /** Drops very short bursts like drum taps or noise blips (default 0.22 s). */
+  minSpeechSec?: number;
+  /** Pads start/end of detected speech so starting/ending syllables aren't clipped (default 0.12 s). */
+  padSec?: number;
+}
+
+/**
+ * Finds active speech intervals even when background music is playing,
+ * ignoring brief inter-word pauses and short percussive spikes.
+ */
+export function detectSpeechSegments(audio: Float32Array, opts: SpeechSegmentOptions = {}): TimeRange[] {
+  const sr = opts.sampleRate ?? SAMPLE_RATE;
+  const frameSec = opts.frameSec ?? 0.02;
+  const relDb = opts.relativeThresholdDb ?? -24;
+  const mergeGapSec = opts.mergeGapSec ?? 0.35;
+  const minSpeechSec = opts.minSpeechSec ?? 0.22;
+  const padSec = opts.padSec ?? 0.12;
+
+  const duration = audio.length / sr;
+  if (audio.length === 0 || duration <= 0) return [];
+
+  const rms = frameRms(audio, sr, frameSec);
+  let peak = 0;
+  for (const v of rms) if (v > peak) peak = v;
+  if (peak === 0) return [];
+
+  const gateDb = toDb(peak) + relDb;
+  const raw: TimeRange[] = [];
+  let segStart = -1;
+
+  for (let f = 0; f <= rms.length; f++) {
+    const active = f < rms.length && toDb(rms[f]) >= gateDb;
+    if (active && segStart < 0) {
+      segStart = f * frameSec;
+    } else if (!active && segStart >= 0) {
+      raw.push({ start: segStart, end: Math.min(duration, f * frameSec) });
+      segStart = -1;
+    }
+  }
+
+  if (raw.length === 0) return [];
+
+  // Merge short pauses inside spoken sentences
+  const merged: TimeRange[] = [{ ...raw[0] }];
+  for (let i = 1; i < raw.length; i++) {
+    const prev = merged[merged.length - 1];
+    const curr = raw[i];
+    if (curr.start - prev.end <= mergeGapSec) {
+      prev.end = Math.max(prev.end, curr.end);
+    } else {
+      merged.push({ ...curr });
+    }
+  }
+
+  // Filter short non-speech bursts and apply padding
+  const out: TimeRange[] = [];
+  for (const s of merged) {
+    if (s.end - s.start < minSpeechSec) continue;
+    const start = Math.max(0, s.start - padSec);
+    const end = Math.min(duration, s.end + padSec);
+    out.push({ start: round3(start), end: round3(end) });
+  }
+
+  return out;
+}

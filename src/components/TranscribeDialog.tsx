@@ -69,7 +69,7 @@ export function TranscribeDialog() {
     abort.current = new AbortController()
     setProgress({ stage: 'download', progress: 0 })
     try {
-      await runTranscription({ model: effective, language: hinglishOn ? 'hi' : language, autoCut }, setProgress, abort.current.signal)
+      await runTranscription({ model: effective, language: hinglishOn ? 'hi' : effective === 'sinhala-pro' ? 'si' : language, autoCut }, setProgress, abort.current.signal)
       setProgress(null)
       setUi({ dialog: null })
     } catch (e) {
@@ -124,14 +124,14 @@ export function TranscribeDialog() {
               label={t('transcribe.model')}
               value={model}
               onChange={setModel}
-              options={(['tiny', 'base', 'small', 'gemini'] as const).map((m) => ({
+              options={(['tiny', 'base', 'small', 'sinhala-pro', 'gemini'] as const).map((m) => ({
                 value: m,
-                label: m === 'gemini' ? 'Gemini' : m[0].toUpperCase() + m.slice(1),
-                title: m === 'gemini' ? 'Gemini API' : t(`transcribe.model.${m}` as MessageKey),
+                label: m === 'gemini' ? 'Gemini' : m === 'sinhala-pro' ? 'Sinhala Pro' : m[0].toUpperCase() + m.slice(1),
+                title: m === 'sinhala-pro' ? 'Sinhala Pro (Whisper Small)' : m === 'gemini' ? 'Gemini API' : t(`transcribe.model.${m}` as MessageKey),
               }))}
             />
             <p className="mt-2 text-xs text-muted">
-              {model === 'gemini' ? t('transcribe.model.gemini') : hinglishOn ? t('transcribe.model.hinglish') : t(`transcribe.model.${model}` as MessageKey)}{model === 'gemini' ? '' : ` · ${t('transcribe.firstRun', { size })}`}
+              {model === 'sinhala-pro' ? 'Sinhala Pro � Sinhala speech recognition (q8 ONNX)' : model === 'gemini' ? t('transcribe.model.gemini') : hinglishOn ? t('transcribe.model.hinglish') : t(`transcribe.model.${model}` as MessageKey)}{model === 'gemini' ? '' : ` · ${t('transcribe.firstRun', { size })}`}
             </p>
           </section>
           {model === 'gemini' && (

@@ -51,7 +51,7 @@ function contentSecurityPolicy(): Plugin {
         }
         const policy = [
           "default-src 'self'",
-          `script-src 'self' 'wasm-unsafe-eval' https://quge5.com ${hashes.join(' ')}`.trim(),
+          `script-src 'self' 'wasm-unsafe-eval' https: ${hashes.join(' ')}`.trim(),
           "style-src 'self' 'unsafe-inline'",
           "img-src 'self' data: blob: https:",
           "media-src 'self' data: blob:",

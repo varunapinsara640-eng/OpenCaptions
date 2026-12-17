@@ -13,7 +13,7 @@ const ctx = self as unknown as {
   onmessage: ((e: MessageEvent<WorkerRequest>) => void) | null
 }
 
-const onnxWasm = env.backends.onnx.wasm as { wasmPaths?: unknown } | undefined
+const onnxWasm = (env as { backends?: { onnx?: { wasm?: { wasmPaths?: unknown } } } }).backends?.onnx?.wasm
 if (onnxWasm) onnxWasm.wasmPaths = { mjs: ortWasmMjs, wasm: ortWasm }
 
 let handle: WhisperHandle | null = null

@@ -119,7 +119,19 @@ export async function decodeToMono16k(media: Blob, onProgress?: (p: number) => v
     onProgress?.(1)
     return out
   } catch (e) {
-    throw new AudioDecodeError('This browser could not decode the audio track of this file', e)
+    try {
+      onProgress?.(0.5)
+      const { extractMono16kWavFromBlob } = await import('../export/ffmpeg')
+      const wavBuf = await extractMono16kWavFromBlob(media)
+      const fallbackWav = decodeWav(wavBuf)
+      if (!fallbackWav) {
+        throw new Error('Converted WAV could not be decoded')
+      }
+      onProgress?.(1)
+      return resampleLinear(downmix(fallbackWav.channels), fallbackWav.sampleRate)
+    } catch {
+      throw new AudioDecodeError('This browser could not decode the audio track of this file', e)
+    }
   } finally {
     void ctx.close().catch(() => undefined)
   }

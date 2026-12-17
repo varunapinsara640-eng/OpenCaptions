@@ -85,3 +85,50 @@ export async function createFfmpegSink(opts: {
     },
   }
 }
+
+/**
+ * Extract audio-only (-vn) as 16 kHz mono WAV using self-hosted ffmpeg.wasm
+ * when the browser cannot natively decode the container/codec (e.g. HEVC/ProRes).
+ */
+export async function extractMono16kWavFromBlob(
+  blob: Blob,
+  onDetail?: (detail: string) => void,
+): Promise<ArrayBuffer> {
+  onDetail?.('Loading ffmpeg.wasm to extract audio...')
+  const { FFmpeg } = await import('@ffmpeg/ffmpeg')
+  const ffmpeg = new FFmpeg()
+  try {
+    await ffmpeg.load({
+      coreURL: new URL(coreURL, location.href).href,
+      wasmURL: new URL(wasmURL, location.href).href,
+    })
+    onDetail?.('Converting audio track to 16 kHz mono WAV...')
+    await ffmpeg.writeFile('input_media', new Uint8Array(await blob.arrayBuffer()))
+    const code = await ffmpeg.exec([
+      '-i', 'input_media',
+      '-vn',
+      '-ac', '1',
+      '-ar', '16000',
+      '-f', 'wav',
+      'out_16k.wav',
+    ])
+    if (code !== 0) {
+      throw new Error('ffmpeg audio extraction failed with code ' + code)
+    }
+    const data = await ffmpeg.readFile('out_16k.wav')
+    if (typeof data === 'string') {
+      throw new Error('Unexpected string output from ffmpeg')
+    }
+    const out = new Uint8Array(data.byteLength)
+    out.set(data)
+    return out.buffer
+  } finally {
+    try {
+      await ffmpeg.deleteFile('input_media').catch(() => undefined)
+      await ffmpeg.deleteFile('out_16k.wav').catch(() => undefined)
+    } catch {
+      // ignore cleanup errors
+    }
+    ffmpeg.terminate()
+  }
+}

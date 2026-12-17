@@ -32,12 +32,27 @@ import { scriptSettingsOf, type ScriptMode } from '../translit'
 export async function openFile(file: File | Blob, name = (file as File).name ?? 'video.mp4'): Promise<Project> {
   const info = await probeVideo(file, name)
   // Audio-only containers load metadata fine but have no frames to caption.
-  if (!info.width || !info.height) throw new Error('This file could not be read as video. Try MP4 (H.264) or WebM.')
-  const project = createProject(info)
+  let resolvedInfo = info
+  let preDecodedSamples: Float32Array | null = null
+  if (!info.width || !info.height) {
+    try {
+      const samples = await decodeToMono16k(file)
+      if (!samples.length) throw new Error('Empty audio')
+      preDecodedSamples = samples
+      resolvedInfo = {
+        ...info,
+        width: info.width || 1280,
+        height: info.height || 720,
+      }
+    } catch {
+      throw new Error('This file could not be read as video. Try MP4 (H.264) or WebM.')
+    }
+  }
+  const project = createProject(resolvedInfo)
   const kit = loadSavedBrand()
   if (kit) project.brand = kit
   const url = URL.createObjectURL(file)
-  setMedia({ blob: file, url, samples: null, peaks: null })
+  setMedia({ blob: file, url, samples: preDecodedSamples, peaks: preDecodedSamples ? computePeaks(preDecodedSamples, 3000) : null })
   clearAssetBlobs()
   loadProject(project)
   setUi({ time: 0, playing: false, selectedWordId: null, editingWordId: null, panel: 'style', dialog: null })

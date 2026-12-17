@@ -192,7 +192,7 @@ function isSinhalaProModel(model: unknown): boolean {
   return model === 'sinhala-pro'
 }
 
-functionround3(x: number): number {
+function round3(x: number): number {
   return Math.round(x * 1000) / 1000
 }
 function isSinhalaProModel(model: unknown): boolean {

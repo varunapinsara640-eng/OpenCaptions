@@ -40,6 +40,7 @@ export const MODEL_SIZE_MB: Record<ModelSize, Record<Device, number>> = {
   small: { webgpu: 586, wasm: 249 },
   hinglish: { webgpu: 135, wasm: 135 },
   gemini: { webgpu: 0, wasm: 0 },
+  'sinhala-pro': { webgpu: 250, wasm: 250 },
 }
 
 /** Quantisation per device: fp32 encoder is required for accuracy on WebGPU; q8 is fastest on WASM. */

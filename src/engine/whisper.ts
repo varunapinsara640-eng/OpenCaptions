@@ -199,7 +199,7 @@ function isSinhalaProModel(model: unknown): boolean {
   return model === 'sinhala-pro'
 }
 
-functionfloat32ToWavBase64(samples: Float32Array, sampleRate = 16000): string {
+function float32ToWavBase64(samples: Float32Array, sampleRate = 16000): string {
   const numSamples = samples.length
   const buffer = new ArrayBuffer(44 + numSamples * 2)
   const view = new DataView(buffer)

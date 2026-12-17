@@ -9,6 +9,7 @@ export const MODEL_IDS: Record<ModelSize, string> = {
   // cross-attention outputs for word timestamps by di12355 (Apache-2.0). Prompted with the English token.
   hinglish: 'di12355/whisper-hinglish-swift-onnx',
   gemini: 'gemini-2.5-flash',
+  'sinhala-pro': 'varuna2009/whisper-small-sinhala-onnx',
 }
 
 /** Pinned model revisions (others follow `main`). */
@@ -39,7 +40,6 @@ export const MODEL_SIZE_MB: Record<ModelSize, Record<Device, number>> = {
   small: { webgpu: 586, wasm: 249 },
   hinglish: { webgpu: 135, wasm: 135 },
   gemini: { webgpu: 0, wasm: 0 },
-  'sinhala-pro': { webgpu: 446, wasm: 446 },
 }
 
 /** Quantisation per device: fp32 encoder is required for accuracy on WebGPU; q8 is fastest on WASM. */

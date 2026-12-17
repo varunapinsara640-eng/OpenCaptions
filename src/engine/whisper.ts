@@ -118,7 +118,7 @@ export async function detectLanguage(h: WhisperHandle | null, audio: Float32Arra
 
 /** Peak sample amplitude below which a window is treated as silence and skipped (avoids hallucinations). */
 
-constSILENT_PEAK = 0.01
+const SILENT_PEAK = 0.01
 
 /**
  * Transcribe one window (â‰¤ 30 s) with word timestamps. Times are shifted by `offsetSec`

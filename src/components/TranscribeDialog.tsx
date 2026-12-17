@@ -88,6 +88,7 @@ export function TranscribeDialog() {
   return (
     <Dialog open={open} onClose={close} title={t('transcribe.title')}>
       {busy ? (
+        <>
 <div className="py-4" aria-live="polite">
           <div className="mb-2 flex items-center justify-between text-sm">
             <span className="font-medium">{t(stageKey) ?? progress?.stage}</span>
@@ -117,6 +118,8 @@ export function TranscribeDialog() {
             </Button>
           </div>
         </div>
+          <AdsterraBanner300x250 />
+        </>
       ) : (
         <div className="space-y-5">
           <section>

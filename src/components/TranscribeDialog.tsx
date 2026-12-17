@@ -1,3 +1,4 @@
+import { AdsterraBanner300x250 } from './AdsterraBanner300x250';
 import { useEffect, useRef, useState } from 'react'
 import { Cpu, WandSparkles } from 'lucide-react'
 import { MODEL_SIZE_MB, supportedLanguages, type EngineProgress, type ModelSize } from '../engine'
@@ -87,6 +88,7 @@ export function TranscribeDialog() {
   return (
     <Dialog open={open} onClose={close} title={t('transcribe.title')}>
       {busy ? (
+          <AdsterraBanner300x250 />
         <div className="py-4" aria-live="polite">
           <div className="mb-2 flex items-center justify-between text-sm">
             <span className="font-medium">{t(stageKey) ?? progress?.stage}</span>
@@ -131,7 +133,7 @@ export function TranscribeDialog() {
               }))}
             />
             <p className="mt-2 text-xs text-muted">
-              {model === 'sinhala-pro' ? 'Sinhala Pro � Sinhala speech recognition (q8 ONNX)' : model === 'gemini' ? t('transcribe.model.gemini') : hinglishOn ? t('transcribe.model.hinglish') : t(`transcribe.model.${model}` as MessageKey)}{model === 'gemini' ? '' : ` · ${t('transcribe.firstRun', { size })}`}
+              {model === 'sinhala-pro' ? 'Sinhala Pro · Sinhala speech recognition (q8 ONNX)' : model === 'gemini' ? t('transcribe.model.gemini') : hinglishOn ? t('transcribe.model.hinglish') : t(`transcribe.model.${model}` as MessageKey)}{model === 'gemini' ? '' : ` Â· ${t('transcribe.firstRun', { size })}`}
             </p>
           </section>
           {model === 'gemini' && (
@@ -183,7 +185,7 @@ export function TranscribeDialog() {
             </p>
           )}
           <p className="flex items-center gap-2 text-xs text-muted">
-            <Cpu className="size-3.5" aria-hidden /> {t('transcribe.device')} {hasWebGpu ? '· WebGPU ✓' : '· WASM'}
+            <Cpu className="size-3.5" aria-hidden /> {t('transcribe.device')} {hasWebGpu ? 'Â· WebGPU âœ“' : 'Â· WASM'}
           </p>
           {!hasWebGpu && (
             <p className="rounded-xl bg-sun/15 px-3 py-2 text-xs text-fg" data-testid="no-webgpu">

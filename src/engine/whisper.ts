@@ -46,7 +46,7 @@ function isSinhalaProModel(model: unknown): boolean {
   return model === 'sinhala-pro'
 }
 
-functionprogressAdapter(onProgress?: ProgressCallback) {
+function progressAdapter(onProgress?: ProgressCallback) {
   return (info: { status: string; progress?: number; file?: string }) => {
     if (!onProgress) return
     if (info.status === 'progress_total') onProgress({ stage: 'download', progress: (info.progress ?? 0) / 100 })
@@ -123,7 +123,7 @@ function isSinhalaProModel(model: unknown): boolean {
 constSILENT_PEAK = 0.01
 
 /**
- * Transcribe one window (≤ 30 s) with word timestamps. Times are shifted by `offsetSec`
+ * Transcribe one window (â‰¤ 30 s) with word timestamps. Times are shifted by `offsetSec`
  * so they are relative to the whole media.
  */
 export async function transcribeWindow(
@@ -168,7 +168,7 @@ export async function transcribeWindow(
     if (!text) continue
     const prev = words[words.length - 1]
     // Whisper splits elisions ("J" + "'adore") and stray punctuation into their own chunks: glue them back.
-    if (prev && !/^\s/.test(c.text) && /^(['’]|\p{P}+$)/u.test(text)) {
+    if (prev && !/^\s/.test(c.text) && /^(['â€™]|\p{P}+$)/u.test(text)) {
       prev.text += text
       prev.end = round3(offset + Math.min(winDur, Math.max(prev.end - offset, c.timestamp[1] ?? winDur)))
       continue

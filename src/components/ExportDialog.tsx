@@ -1,3 +1,4 @@
+import { AdsterraBanner300x250 } from './AdsterraBanner300x250';
 import { useEffect, useRef, useState } from 'react'
 import { BadgeCheck, Download, ExternalLink, FileText, Film, RefreshCcw, ShieldCheck } from 'lucide-react'
 import {
@@ -228,6 +229,7 @@ export function ExportDialog() {
               {progress.fps != null && <div>{progress.fps.toFixed(0)} fps</div>}
             </div>
           </div>
+          <AdsterraBanner300x250 />
           <div
             className="h-3 overflow-hidden rounded-full bg-raised"
             role="progressbar"

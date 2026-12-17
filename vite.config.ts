@@ -55,7 +55,7 @@ function contentSecurityPolicy(): Plugin {
           "style-src 'self' 'unsafe-inline' https:",
           "img-src 'self' data: blob: https:",
           "media-src 'self' data: blob:",
-          "font-src 'self' data: blob:",
+          "font-src 'self' data: blob: https:",
           // ws://127.0.0.1 / localhost: the optional live-captions relay (`npx opencaptions live`).
           `connect-src 'self' data: blob: https: ${hfHosts} ws://127.0.0.1:* ws://localhost:*`,
           "worker-src 'self' blob:",

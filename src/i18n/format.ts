@@ -13,8 +13,8 @@
 
 export type Vars = Record<string, string | number>
 
-const pluralCache = new Map<string, Intl.PluralRules>()
-const numberCache = new Map<string, Intl.NumberFormat>()
+const pluralCache = new Map<string, Intl.PluralRules>
+const numberCache = new Map<string, Intl.NumberFormat>
 
 export function pluralRules(tag: string): Intl.PluralRules {
   let pr = pluralCache.get(tag)
@@ -55,7 +55,7 @@ export interface PluralBlock {
 
 /** Parse the body after "{var, plural," into its branches. Returns null when malformed. */
 export function parseBranches(body: string): Map<string, string> | null {
-  const branches = new Map<string, string>()
+  const branches = new Map<string, string>
   let i = 0
   while (i < body.length) {
     while (i < body.length && /\s/.test(body[i])) i++
@@ -91,7 +91,7 @@ export function pluralBlocks(msg: string): PluralBlock[] {
 
 /** Variable names a message uses, plain or plural, sorted and unique. */
 export function messageVariables(msg: string): string[] {
-  const names = new Set<string>()
+  const names = new Set<string>
   const walk = (s: string) => {
     for (let i = 0; i < s.length; i++) {
       if (s[i] !== '{') continue
@@ -101,13 +101,13 @@ export function messageVariables(msg: string): string[] {
       const plural = /^\s*(\w+)\s*,\s*plural\s*,/.exec(inner)
       if (plural) {
         names.add(plural[1])
-        for (const b of parseBranches(inner.slice(plural[0].length))?.values() ?? []) walk(b)
+        for (const b of parseBranches(inner.slice(plural[0].length))?.values ?? []) walk(b)
       } else if (/^\w+$/.test(inner)) names.add(inner)
       i = close
     }
   }
   walk(msg)
-  return [...names].sort()
+  return [...names].sort
 }
 
 function render(msg: string, vars: Vars | undefined, tag: string, hash?: string): string {
@@ -151,6 +151,6 @@ function render(msg: string, vars: Vars | undefined, tag: string, hash?: string)
 
 /** Format a message for `tag` (BCP 47). Messages without braces are returned untouched. */
 export function formatMessage(msg: string, vars: Vars | undefined, tag: string): string {
-  if (!msg.includes('{')) return msg
+  if (!msg?.includes('{')) return msg ?? ''
   return render(msg, vars, tag)
 }

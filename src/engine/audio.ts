@@ -142,7 +142,10 @@ export async function decodeToMono16k(media: Blob, onProgress?: (p: number) => v
   }
 }
 
-/**export function splitIntoWindows(
+/**
+ * Split audio into windows.
+ */
+export function splitIntoWindows(
   audio: Float32Array,
   opts: { maxSec?: number; searchSec?: number; sampleRate?: number } = {},
 ): TimeRange[] {

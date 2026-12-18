@@ -8,7 +8,7 @@ export const MODEL_IDS: Record<ModelSize, string> = {
   // Oriserve/Whisper-Hindi2Hinglish-Swift (Apache-2.0, whisper-base fine-tune) converted to ONNX with
   // cross-attention outputs for word timestamps by di12355 (Apache-2.0). Prompted with the English token.
   hinglish: 'di12355/whisper-hinglish-swift-onnx',
-  gemini: 'gemini-2.5-flash',
+  groq: 'whisper-large-v3',
   'sinhala-pro': 'varuna2009/whisper-small-sinhala-onnx',
 }
 
@@ -24,8 +24,8 @@ export const WASM_ONLY: ReadonlySet<ModelSize> = new Set<ModelSize>(['hinglish',
 export function isHinglishModel(model: ModelSize): boolean {
   return model === 'hinglish'
 }
-export function isGeminiModel(model: ModelSize): boolean {
-  return model === 'gemini'
+export function isGroqModel(model: ModelSize): boolean {
+  return model === 'groq'
 }
 
 
@@ -39,7 +39,7 @@ export const MODEL_SIZE_MB: Record<ModelSize, Record<Device, number>> = {
   base: { webgpu: 206, wasm: 77 },
   small: { webgpu: 586, wasm: 249 },
   hinglish: { webgpu: 135, wasm: 135 },
-  gemini: { webgpu: 0, wasm: 0 },
+  groq: { webgpu: 0, wasm: 0 },
   'sinhala-pro': { webgpu: 250, wasm: 250 },
 }
 

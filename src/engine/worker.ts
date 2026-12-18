@@ -53,7 +53,7 @@ async function handleRequest(req: WorkerRequest): Promise<void> {
       }
       case 'transcribe': {
         if (!handle) throw new Error('Engine not loaded')
-        const words = await transcribeWindow(handle, req.audio, { language: req.language, offsetSec: req.offsetSec, geminiKey: req.geminiKey })
+        const words = await transcribeWindow(handle, req.audio, { language: req.language, offsetSec: req.offsetSec, groqKey: req.groqKey })
         ctx.postMessage({ id: req.id, type: 'ok', result: words })
         break
       }
@@ -63,7 +63,7 @@ async function handleRequest(req: WorkerRequest): Promise<void> {
   }
 }
 
-const MODELS: readonly string[] = ['tiny', 'base', 'small', 'hinglish', 'gemini', 'sinhala-pro']
+const MODELS: readonly string[] = ['tiny', 'base', 'small', 'hinglish', 'groq', 'sinhala-pro']
 const DEVICES: readonly string[] = ['webgpu', 'wasm']
 
 /** Accept only the request shapes in ./protocol. */

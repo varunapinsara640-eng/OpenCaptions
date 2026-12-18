@@ -37,8 +37,8 @@ export interface CaptionPage {
   words: Word[]
 }
 
-/** Whisper checkpoint; `hinglish` is a whisper-base fine-tune that writes Hindi / Hindi-English speech in Roman letters; `gemini` uses Google AI Studio. */
-export type ModelSize = 'tiny' | 'base' | 'small' | 'hinglish' | 'gemini' | 'sinhala-pro'
+/** Whisper checkpoint; `hinglish` is a whisper-base fine-tune that writes Hindi / Hindi-English speech in Roman letters; `groq` uses Groq Whisper Large v3 API. */
+export type ModelSize = 'tiny' | 'base' | 'small' | 'hinglish' | 'groq' | 'sinhala-pro'
 export type Device = 'webgpu' | 'wasm'
 
 export interface EngineProgress {

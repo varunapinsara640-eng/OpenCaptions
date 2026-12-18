@@ -129,7 +129,8 @@ export async function decodeToMono16k(media: Blob, onProgress?: (p: number) => v
       }
       onProgress?.(1)
       return resampleLinear(downmix(fallbackWav.channels), fallbackWav.sampleRate)
-    } catch {
+    } catch (ffmpegErr) {
+      console.warn('[audio] ffmpeg fallback failed:', ffmpegErr)
       throw new AudioDecodeError('This browser could not decode the audio track of this file', e)
     }
   } finally {

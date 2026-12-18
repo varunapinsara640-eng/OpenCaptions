@@ -98,17 +98,29 @@ export async function extractMono16kWavFromBlob(
   const { FFmpeg } = await import('@ffmpeg/ffmpeg')
   const ffmpeg = new FFmpeg()
   try {
+    const resolvedCoreURL =
+      typeof coreURL === 'string' && coreURL.length > 0
+        ? new URL(coreURL, location.href).href
+        : 'https://unpkg.com/@ffmpeg/core@0.12.6/dist/esm/ffmpeg-core.js'
+    const resolvedWasmURL =
+      typeof wasmURL === 'string' && wasmURL.length > 0
+        ? new URL(wasmURL, location.href).href
+        : 'https://unpkg.com/@ffmpeg/core@0.12.6/dist/esm/ffmpeg-core.wasm'
+
     await ffmpeg.load({
-      coreURL: new URL(coreURL, location.href).href,
-      wasmURL: new URL(wasmURL, location.href).href,
+      coreURL: resolvedCoreURL,
+      wasmURL: resolvedWasmURL,
     })
     onDetail?.('Converting audio track to 16 kHz mono WAV...')
-    await ffmpeg.writeFile('input_media', new Uint8Array(await blob.arrayBuffer()))
+    const inputBytes = new Uint8Array(await blob.arrayBuffer())
+    await ffmpeg.writeFile('input_media', inputBytes)
     const code = await ffmpeg.exec([
+      '-nostdin',
       '-i', 'input_media',
       '-vn',
       '-ac', '1',
       '-ar', '16000',
+      '-c:a', 'pcm_s16le',
       '-f', 'wav',
       'out_16k.wav',
     ])

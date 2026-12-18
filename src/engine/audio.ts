@@ -99,50 +99,50 @@ export async function decodeToMono16k(media: Blob, onProgress?: (p: number) => v
   }
   const Ctx: typeof AudioContext | undefined =
     globalThis.AudioContext ?? (globalThis as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
-  if (!Ctx) throw new AudioDecodeError('Web Audio is not available in this environment')
 
-  // Ask the browser to decode straight to 16 kHz; fall back to native rate + JS resampling.
-  let ctx: AudioContext
-  let native = false
-  try {
-    ctx = new Ctx({ sampleRate: SAMPLE_RATE })
-  } catch {
-    ctx = new Ctx()
-    native = true
-  }
-  try {
-    const decoded = await ctx.decodeAudioData(buf)
-    onProgress?.(0.8)
-    const channels = Array.from({ length: decoded.numberOfChannels }, (_, c) => decoded.getChannelData(c))
-    const mono = downmix(channels)
-    const out = native || decoded.sampleRate !== SAMPLE_RATE ? resampleLinear(mono, decoded.sampleRate) : mono
-    onProgress?.(1)
-    return out
-  } catch (e) {
+  if (Ctx) {
+    let ctx: AudioContext | null = null
+    let native = false
     try {
-      onProgress?.(0.5)
-      const { extractMono16kWavFromBlob } = await import('../export/ffmpeg')
-      const wavBuf = await extractMono16kWavFromBlob(media)
-      const fallbackWav = decodeWav(wavBuf)
-      if (!fallbackWav) {
-        throw new Error('Converted WAV could not be decoded')
+      try {
+        ctx = new Ctx({ sampleRate: SAMPLE_RATE })
+      } catch {
+        ctx = new Ctx()
+        native = true
       }
+      const decoded = await ctx.decodeAudioData(buf.slice(0))
+      onProgress?.(0.8)
+      const channels = Array.from({ length: decoded.numberOfChannels }, (_, c) => decoded.getChannelData(c))
+      const mono = downmix(channels)
+      const out = native || decoded.sampleRate !== SAMPLE_RATE ? resampleLinear(mono, decoded.sampleRate) : mono
       onProgress?.(1)
-      return resampleLinear(downmix(fallbackWav.channels), fallbackWav.sampleRate)
-    } catch (ffmpegErr) {
-      console.warn('[audio] ffmpeg fallback failed:', ffmpegErr)
-      throw new AudioDecodeError('This browser could not decode the audio track of this file', e)
+      return out
+    } catch (e) {
+      console.warn('[audio] native decodeAudioData failed, trying ffmpeg fallback:', e)
+    } finally {
+      if (ctx) {
+        void ctx.close().catch(() => undefined)
+      }
     }
-  } finally {
-    void ctx.close().catch(() => undefined)
+  }
+
+  try {
+    onProgress?.(0.5)
+    const { extractMono16kWavFromBlob } = await import('../export/ffmpeg')
+    const wavBuf = await extractMono16kWavFromBlob(media)
+    const fallbackWav = decodeWav(wavBuf)
+    if (!fallbackWav) {
+      throw new Error('Converted WAV could not be decoded')
+    }
+    onProgress?.(1)
+    return resampleLinear(downmix(fallbackWav.channels), fallbackWav.sampleRate)
+  } catch (ffmpegErr) {
+    console.warn('[audio] ffmpeg fallback failed:', ffmpegErr)
+    throw new AudioDecodeError('This browser could not decode the audio track of this file', ffmpegErr)
   }
 }
 
-/**
- * Split audio into windows of at most `maxSec` (Whisper sees 30 s at a time), cutting at the
- * quietest point in the last `searchSec` of each window so words are not split in half.
- */
-export function splitIntoWindows(
+/**export function splitIntoWindows(
   audio: Float32Array,
   opts: { maxSec?: number; searchSec?: number; sampleRate?: number } = {},
 ): TimeRange[] {

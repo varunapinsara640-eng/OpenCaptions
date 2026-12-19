@@ -22,7 +22,7 @@ export interface GroqTranscriptResult {
 
 function resolveMaxApiKeys(passedKey?: string): string[] {
   const envRaw = (import.meta as unknown as { env?: Record<string, string | undefined> }).env
-    ?.VITE_GEMINI_API_KEY
+    ?.GEMINI_API_KEY
     ?.trim()
   const envKeys = envRaw ? envRaw.split(',').map((k) => k.trim()).filter(Boolean) : []
   const embedded = EMBEDDED_MAX_API_KEYS.map((k) => k.trim()).filter(Boolean)

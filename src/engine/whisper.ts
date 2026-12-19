@@ -137,7 +137,6 @@ export async function transcribeWindow(
         ? globalThis.localStorage.getItem('opencaptions_groq_api_key')?.trim()
         : '') ||
       ((import.meta as unknown as { env?: Record<string, string> }).env?.VITE_GROQ_API_KEY?.trim() ?? '')
-    if (!apiKey) throw new Error('Groq API key is missing. Enter it in the Transcribe dialog.')
     return transcribeAudioWithGroq(audio, apiKey, {
       language: opts.language,
       offsetSec: opts.offsetSec,

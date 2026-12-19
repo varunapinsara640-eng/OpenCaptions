@@ -129,7 +129,6 @@ export async function transcribeAudioWithGroq(
           ],
           generationConfig: {
             temperature: 0,
-            responseMimeType: 'application/json',
           },
         }),
       })

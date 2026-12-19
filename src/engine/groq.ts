@@ -173,6 +173,47 @@ export async function transcribeAudioWithGroq(
   const lang = opts.language && opts.language !== 'auto' ? opts.language : 'si'
   const wavBase64 = float32ToWavBase64(audio, 16000)
 
+  const whisperWords: GroqWord[] = []
+  const groqKey =
+    (import.meta as any).env?.GROQ_API_KEY ||
+    (globalThis as any).process?.env?.GROQ_API_KEY ||
+    ''
+
+  if (groqKey) {
+    try {
+      const wavBytes = Uint8Array.from(atob(wavBase64), (c) => c.charCodeAt(0))
+      const form = new FormData()
+      form.append('file', new Blob([wavBytes], { type: 'audio/wav' }), 'audio.wav')
+      form.append('model', 'whisper-large-v3')
+      form.append('response_format', 'verbose_json')
+      form.append('timestamp_granularities[]', 'word')
+      if (lang !== 'auto') form.append('language', lang)
+
+      const wRes = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
+        method: 'POST',
+        headers: { Authorization: Bearer  },
+        body: form,
+      })
+
+      if (wRes.ok) {
+        const wJson = await wRes.json()
+        if (Array.isArray(wJson?.words)) {
+          for (const item of wJson.words) {
+            const wStart = Number(item?.start) + offsetSec
+            const wEnd = Number(item?.end) + offsetSec
+            if (Number.isFinite(wStart) && Number.isFinite(wEnd) && wEnd > wStart) {
+              whisperWords.push({
+                word: String(item?.word ?? '').trim(),
+                start: wStart,
+                end: wEnd,
+              })
+            }
+          }
+        }
+      }
+    } catch {}
+  }
+
   const prompt = [
     `Transcribe this Sinhala audio with timestamps per short phrase (3-4 words) in [mm:ss - mm:ss] text format, matching exact spoken timing. in language "${lang}".`,
     'Return ONLY JSON in this format:',
@@ -263,7 +304,40 @@ export async function transcribeAudioWithGroq(
       start,
       end,
       text: String(seg.text ?? '').trim() || words.map((w) => w.text).join(' '),
-      words: words.length ? words : buildWeightedWords(String(seg.text ?? ''), start, end),
+      words: words.length ? words : projectGeminiTextToWhisperWords(String(seg.text ?? ''), whisperWords.filter((w) => w.end > start && w.start < end), start, end),
+    }
+  })
+}
+export function projectGeminiTextToWhisperWords(
+  geminiText: string,
+  whisperWords: readonly GroqWord[],
+  fallbackStart: number,
+  fallbackEnd: number,
+): Array<{ text: string; start: number; end: number }> {
+  const tokens = geminiText.trim().split(/\s+/).filter(Boolean)
+  if (!tokens.length) return []
+
+  const validWords = whisperWords.filter(
+    (w) => Number.isFinite(w.start) && Number.isFinite(w.end) && w.end > w.start,
+  )
+  if (!validWords.length) {
+    return buildWeightedWords(geminiText, fallbackStart, fallbackEnd)
+  }
+
+  const nTokens = tokens.length
+  const nWhisper = validWords.length
+  return tokens.map((text, i) => {
+    const startIdx = Math.min(nWhisper - 1, Math.floor((i * nWhisper) / nTokens))
+    const endIdx = Math.min(
+      nWhisper - 1,
+      Math.max(startIdx, Math.floor(((i + 1) * nWhisper) / nTokens) - 1),
+    )
+    const start = validWords[startIdx].start
+    const end = Math.max(start + 0.05, validWords[endIdx].end)
+    return {
+      text,
+      start: Number(start.toFixed(3)),
+      end: Number(end.toFixed(3)),
     }
   })
 }

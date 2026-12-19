@@ -215,6 +215,12 @@ export async function transcribeAudioWithGroq(
     console.warn('[groq-whisper] 0 word timestamps; continuing to fallback/text handling')
   }
 
+  const prompt = [
+    `Transcribe this Sinhala audio with timestamps per short phrase (3-4 words) in [mm:ss - mm:ss] text format, matching exact spoken timing. in language "${lang}".`,
+    'Return ONLY JSON in this format:',
+    '{"segments":[{"start":0.0,"end":2.0,"text":"...","words":[{"word":"...","start":0.0,"end":0.4}]}]}',
+    'Keep Sinhala spelling and joined characters exact; timestamps must be seconds from 0.00.',
+  ].join('\n')
   // Round-robin: rotate starting key for each request
   const startIndex = nextKeyIndex % keys.length
   nextKeyIndex = (nextKeyIndex + 1) % keys.length

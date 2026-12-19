@@ -1,3 +1,27 @@
+function parseGeminiTranscript(rawText: string) {
+  const cleaned = rawText
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim()
+  try {
+    return JSON.parse(cleaned)
+  } catch {
+    const start = cleaned.indexOf('{')
+    const end = cleaned.lastIndexOf('}')
+    if (start !== -1 && end > start) {
+      try {
+        return JSON.parse(cleaned.slice(start, end + 1))
+      } catch {
+        // fall through to plain text segment
+      }
+    }
+    return {
+      segments: cleaned
+        ? [{ start: 0, end: 5, text: cleaned, words: [] }]
+        : [],
+    }
+  }
+}
 import type { Segment, Word } from './types'
 
 function buildTimedSegmentsFromRaw(rawText: string, durationSec = 30) {
@@ -5,7 +29,7 @@ function buildTimedSegmentsFromRaw(rawText: string, durationSec = 30) {
   const safeDuration = Number.isFinite(durationSec) && durationSec > 0 ? durationSec : 30;
 
   try {
-    const obj = JSON.parse(cleaned);
+    const obj = parseGeminiTranscript(cleaned);
     if (Array.isArray(obj?.segments) && obj.segments.length > 0) {
       return {
         text: String(obj.text ?? obj.segments.map((s: any) => s.text).join(' ')).trim(),

@@ -160,7 +160,7 @@ export async function transcribeAudioWithGroq(
   if (!rawText.trim()) return []
 
   const cleaned = rawText.trim().replace(/^```(?:json)?\s*|\s*```$/gi, '')
-  const parsed = JSON.parse(cleaned)
+  const parsed = (() => { const __raw = String(cleaned ?? "").replace(/```json\s*|```/gi, "").trim(); try { return JSON.parse(__raw); } catch { return { text: __raw, segments: [{ start: 0, end: 5, text: __raw }] }; } })()
   const rawSegments: Array<{
     start?: unknown
     end?: unknown

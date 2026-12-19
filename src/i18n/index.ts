@@ -109,7 +109,7 @@ function applyDocument(l: Locale): void {
   const root = document.documentElement
   root.lang = info.tag
   root.dir = info.dir
-  void import('./fonts').then((m) => m.ensureUiFont(l)).catch( => undefined)
+  void import('./fonts').then((m) => m.ensureUiFont(l)).catch(() => undefined)
 }
 
 function commit(l: Locale): void {
@@ -148,7 +148,7 @@ export function setLocale(l: Locale, opts: { persist?: boolean } = {}): Promise<
 export function initLocale(l: Locale): void {
   if (locale === l || !isLocale(l)) return
   if (dictionaries[l]) commit(l)
-  else void loadLocale(l).then( => commit(l),  => undefined)
+  else void loadLocale(l).then(() => commit(l), () => undefined)
 }
 
 export function getLocale: Locale {

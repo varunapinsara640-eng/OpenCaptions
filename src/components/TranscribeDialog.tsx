@@ -21,11 +21,6 @@ export function TranscribeDialog() {
   const t = useT()
   const open = useUi((s) => s.dialog === 'transcribe')
   const [model, setModel] = useState<ModelSize>('base')
-  const [groqKey, setgroqKey] = useState(() =>
-    typeof localStorage !== 'undefined'
-      ? (localStorage.getItem('opencaptions_groq_api_key') || (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_GROQ_API_KEY || '')
-      : '',
-  )
   const [language, setLanguage] = useState('')
   const [autoCut, setAutoCut] = useState(true)
   // Hinglish: a Hindi fine-tune that writes Roman letters (only for Hindi / auto-detect).
@@ -57,14 +52,7 @@ export function TranscribeDialog() {
 
   const start = async () => {
     setError(null)
-    if (model === 'groq') {
-      const cleanKey = groqKey.trim()
-      if (!cleanKey) {
-        setError('Groq API key is missing. Enter it in the Transcribe dialog.')
-        return
-      }
       if (typeof localStorage !== 'undefined') {
-        localStorage.setItem('opencaptions_groq_api_key', cleanKey)
       }
     }
     abort.current = new AbortController()
@@ -130,35 +118,14 @@ export function TranscribeDialog() {
               onChange={setModel}
               options={(['tiny', 'base', 'small', 'sinhala-pro', 'groq'] as const).map((m) => ({
                 value: m,
-                label: m === 'groq' ? 'groq' : m === 'sinhala-pro' ? 'Sinhala Pro' : m[0].toUpperCase() + m.slice(1),
-                title: m === 'sinhala-pro' ? 'Sinhala Pro (Whisper Small)' : m === 'groq' ? 'Groq API' : t(`transcribe.model.${m}` as MessageKey),
+                label: m === 'groq' ? 'MAX' : m === 'sinhala-pro' ? 'Sinhala Pro' : m[0].toUpperCase() + m.slice(1),
+                title: m === 'sinhala-pro' ? 'Sinhala Pro (Whisper Small)' : m === 'groq' ? 'MAX' : t(`transcribe.model.${m}` as MessageKey),
               }))}
             />
             <p className="mt-2 text-xs text-muted">
               {model === 'sinhala-pro' ? 'Sinhala Pro · Sinhala speech recognition (q8 ONNX)' : model === 'groq' ? t('transcribe.model.groq') : hinglishOn ? t('transcribe.model.hinglish') : t(`transcribe.model.${model}` as MessageKey)}{model === 'groq' ? '' : ` Â· ${t('transcribe.firstRun', { size })}`}
             </p>
           </section>
-          {model === 'groq' && (
-            <div className="mt-3 space-y-1.5 rounded-xl border border-line bg-raised p-3">
-              <label className="block text-xs font-medium">Google AI Studio API Key</label>
-              <input
-                type="password"
-                value={groqKey}
-                placeholder="AIza..."
-                onChange={(e) => {
-                  const val = e.target.value
-                  setgroqKey(val)
-                  if (typeof localStorage !== 'undefined') {
-                    localStorage.setItem('opencaptions_groq_api_key', val)
-                  }
-                }}
-                className="h-9 w-full rounded-xl border border-line bg-surface px-3 text-xs"
-              />
-              <p className="text-[11px] text-muted">
-                Groq API uses your gsk_ key (up to 100 MB audio). Use Tiny, Base, or Small for unlimited local transcription.
-              </p>
-            </div>
-          )}
           <section>
             <SectionLabel>{t('transcribe.language')}</SectionLabel>
             <select

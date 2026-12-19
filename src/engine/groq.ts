@@ -1,3 +1,13 @@
+import type { Segment, Word } from './types'
+
+// Keys දෙක මාරුවෙන් මාරුවට (round-robin) use වෙනවා
+const EMBEDDED_MAX_API_KEYS: string[] = []
+
+const MAX_MODEL = 'gemini-transcribe-1'
+const MAX_ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${MAX_MODEL}:generateContent`
+
+let nextKeyIndex = 0
+
 export interface GroqWord {
   word: string
   start: number
@@ -6,99 +16,180 @@ export interface GroqWord {
 
 export interface GroqTranscriptResult {
   text: string
-  language?: string
   words: GroqWord[]
+  segments: Segment[]
 }
 
-function encodeWav16kMono(audio: Float32Array, sampleRate = 16000): ArrayBuffer {
-  const numSamples = audio.length
-  const buffer = new ArrayBuffer(44 + numSamples * 2)
+function resolveMaxApiKeys(passedKey?: string): string[] {
+  const envRaw = (import.meta as unknown as { env?: Record<string, string | undefined> }).env
+    ?.VITE_GEMINI_API_KEY
+    ?.trim()
+  const envKeys = envRaw ? envRaw.split(',').map((k) => k.trim()).filter(Boolean) : []
+  const embedded = EMBEDDED_MAX_API_KEYS.map((k) => k.trim()).filter(Boolean)
+  const fallback = passedKey?.trim() ? [passedKey.trim()] : []
+  return Array.from(new Set([...envKeys, ...embedded, ...fallback]))
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
+function float32ToWavBase64(samples: Float32Array, sampleRate = 16000): string {
+  const numChannels = 1
+  const bitsPerSample = 16
+  const byteRate = (sampleRate * numChannels * bitsPerSample) / 8
+  const blockAlign = (numChannels * bitsPerSample) / 8
+  const dataSize = samples.length * 2
+  const buffer = new ArrayBuffer(44 + dataSize)
   const view = new DataView(buffer)
 
-  const writeStr = (offset: number, s: string) => {
-    for (let i = 0; i < s.length; i++) view.setUint8(offset + i, s.charCodeAt(i))
+  const writeStr = (offset: number, str: string) => {
+    for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i))
   }
 
   writeStr(0, 'RIFF')
-  view.setUint32(4, 36 + numSamples * 2, true)
+  view.setUint32(4, 36 + dataSize, true)
   writeStr(8, 'WAVE')
   writeStr(12, 'fmt ')
   view.setUint32(16, 16, true)
   view.setUint16(20, 1, true)
-  view.setUint16(22, 1, true)
+  view.setUint16(22, numChannels, true)
   view.setUint32(24, sampleRate, true)
-  view.setUint32(28, sampleRate * 2, true)
-  view.setUint16(32, 2, true)
-  view.setUint16(34, 16, true)
+  view.setUint32(28, byteRate, true)
+  view.setUint16(32, blockAlign, true)
+  view.setUint16(34, bitsPerSample, true)
   writeStr(36, 'data')
-  view.setUint32(40, numSamples * 2, true)
+  view.setUint32(40, dataSize, true)
 
   let offset = 44
-  for (let i = 0; i < numSamples; i++) {
-    const s = Math.max(-1, Math.min(1, audio[i]))
+  for (let i = 0; i < samples.length; i++, offset += 2) {
+    const s = Math.max(-1, Math.min(1, samples[i]))
     view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7fff, true)
-    offset += 2
   }
-  return buffer
+
+  const bytes = new Uint8Array(buffer)
+  let binary = ''
+  const chunkSize = 0x8000
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize))
+  }
+  return btoa(binary)
+}
+
+function parseSec(v: unknown, fallback: number): number {
+  if (typeof v === 'number' && Number.isFinite(v)) return v
+  if (typeof v === 'string') {
+    const n = parseFloat(v.replace(/s$/i, '').trim())
+    if (Number.isFinite(n)) return n
+  }
+  return fallback
 }
 
 export async function transcribeAudioWithGroq(
   audio: Float32Array,
   apiKey: string,
-  options: {
-    language?: string
-    offsetSec?: number
-    idPrefix?: string
-    model?: 'whisper-large-v3' | 'whisper-large-v3-turbo'
-  } = {},
-): Promise<Array<{ id: string; text: string; start: number; end: number }>> {
-  const wavBuf = encodeWav16kMono(audio, 16000)
-  const blob = new Blob([wavBuf], { type: 'audio/wav' })
-  const form = new FormData()
-  form.append('file', blob, 'audio.wav')
-  form.append('model', options.model ?? 'whisper-large-v3')
-  form.append('response_format', 'verbose_json')
-  form.append('timestamp_granularities[]', 'word')
-
-  if (options.language && options.language !== 'auto') {
-    form.append('language', options.language)
+  opts: { language?: string; offsetSec?: number; idPrefix?: string; model?: string } = {},
+): Promise<Segment[]> {
+  const keys = resolveMaxApiKeys(apiKey)
+  if (keys.length === 0) {
+    throw new Error('MAX API key is missing in code/environment.')
   }
 
-  const res = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${apiKey.trim()}`,
-    },
-    body: form,
+  const offsetSec = opts.offsetSec ?? 0
+  const idPrefix = opts.idPrefix ?? 'max'
+  const lang = opts.language && opts.language !== 'auto' ? opts.language : 'si'
+  const wavBase64 = float32ToWavBase64(audio, 16000)
+
+  const prompt = [
+    `Transcribe this audio accurately in language "${lang}".`,
+    'Return ONLY JSON in this format:',
+    '{"segments":[{"start":0.0,"end":2.0,"text":"...","words":[{"word":"...","start":0.0,"end":0.4}]}]}',
+    'Keep Sinhala spelling and joined characters exact; timestamps must be seconds from 0.00.',
+  ].join('\n')
+
+  // Round-robin: rotate starting key for each request
+  const startIndex = nextKeyIndex % keys.length
+  nextKeyIndex = (nextKeyIndex + 1) % keys.length
+
+  let res: Response | null = null
+  let lastError = ''
+
+  for (let i = 0; i < keys.length; i++) {
+    const key = keys[(startIndex + i) % keys.length]
+    for (let attempt = 0; attempt < 2; attempt++) {
+      res = await fetch(`${MAX_ENDPOINT}?key=${encodeURIComponent(key)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [
+            {
+              parts: [
+                { text: prompt },
+                { inline_data: { mime_type: 'audio/wav', data: wavBase64 } },
+              ],
+            },
+          ],
+          generationConfig: {
+            temperature: 0,
+            responseMimeType: 'application/json',
+          },
+        }),
+      })
+
+      if (res.ok) break
+      lastError = await res.text().catch(() => res!.statusText)
+
+      // 503 නම් තත්පර 2ක් ඉඳලා retry කරන්න
+      if (res.status === 503 && attempt === 0) {
+        await sleep(2000)
+        continue
+      }
+      // 429 හෝ 503 නම් ඊළඟ key එකට මාරු වෙන්න
+      if (res.status === 429 || res.status === 503) {
+        break
+      }
+      throw new Error(`MAX API error (${res.status}): ${lastError || res.statusText}`)
+    }
+    if (res?.ok) break
+  }
+
+  if (!res || !res.ok) {
+    throw new Error(`MAX API failed after trying all keys: ${lastError || res?.statusText}`)
+  }
+
+  const json = await res.json()
+  const rawText: string =
+    json?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p?.text ?? '').join('') ?? ''
+  if (!rawText.trim()) return []
+
+  const cleaned = rawText.trim().replace(/^```(?:json)?\s*|\s*```$/gi, '')
+  const parsed = JSON.parse(cleaned)
+  const rawSegments: Array<{
+    start?: unknown
+    end?: unknown
+    text?: unknown
+    words?: Array<{ word?: unknown; text?: unknown; start?: unknown; end?: unknown }>
+  }> = Array.isArray(parsed?.segments) ? parsed.segments : []
+
+  return rawSegments.map((seg, idx) => {
+    const start = parseSec(seg.start, 0) + offsetSec
+    const end = Math.max(start + 0.05, parseSec(seg.end, start - offsetSec + 1) + offsetSec)
+    const words: Word[] = Array.isArray(seg.words)
+      ? seg.words
+          .map((w) => {
+            const text = String(w.word ?? w.text ?? '').trim()
+            if (!text) return null
+            const wStart = parseSec(w.start, start - offsetSec) + offsetSec
+            const wEnd = Math.max(wStart + 0.02, parseSec(w.end, wStart - offsetSec + 0.2) + offsetSec)
+            return { text, start: wStart, end: wEnd }
+          })
+          .filter((w): w is Word => w !== null)
+      : []
+
+    return {
+      id: `${idPrefix}-${idx}`,
+      start,
+      end,
+      text: String(seg.text ?? '').trim() || words.map((w) => w.text).join(' '),
+      words,
+    }
   })
-
-  if (!res.ok) {
-    const errText = await res.text().catch(() => '')
-    throw new Error(`Groq API error (${res.status}): ${errText || res.statusText}`)
-  }
-
-  const data = await res.json()
-  const offset = options.offsetSec ?? 0
-  const prefix = options.idPrefix ?? 'groq'
-  const words: Array<{ word?: string; start?: number; end?: number }> = Array.isArray(data.words) ? data.words : []
-
-  if (words.length > 0) {
-    return words
-      .filter((w) => typeof w.word === 'string' && w.word.trim().length > 0)
-      .map((w, i) => ({
-        id: `${prefix}-${i}`,
-        text: w.word!.trim(),
-        start: offset + (typeof w.start === 'number' ? w.start : 0),
-        end: offset + (typeof w.end === 'number' ? w.end : (typeof w.start === 'number' ? w.start + 0.25 : 0.25)),
-      }))
-  }
-
-  const fallbackText = String(data.text ?? '').trim()
-  if (!fallbackText) return []
-  return fallbackText.split(/\s+/).map((w, i) => ({
-    id: `${prefix}-${i}`,
-    text: w,
-    start: offset + i * 0.35,
-    end: offset + (i + 1) * 0.35,
-  }))
 }

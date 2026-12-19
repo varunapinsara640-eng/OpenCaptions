@@ -52,9 +52,6 @@ export function TranscribeDialog() {
 
   const start = async () => {
     setError(null)
-      if (typeof localStorage !== 'undefined') {
-      }
-    }
     abort.current = new AbortController()
     setProgress({ stage: 'download', progress: 0 })
     try {

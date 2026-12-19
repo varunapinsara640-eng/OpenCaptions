@@ -192,7 +192,7 @@ export async function transcribeAudioWithGroq(
 
       const wRes = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
         method: 'POST',
-        headers: { Authorization: Bearer  },
+        headers: { Authorization: `Bearer ${groqKey}` },
         body: form,
       })
 
@@ -211,7 +211,6 @@ export async function transcribeAudioWithGroq(
             }
           }
         }
-      }
     } catch (err) { throw new Error(`Groq Whisper request failed: ${err instanceof Error ? err.message : String(err)}`) }
   }
 

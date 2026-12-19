@@ -133,11 +133,11 @@ export function setLocale(l: Locale, opts: { persist?: boolean } = {}): Promise<
   }
   if (dictionaries[l]) {
     commit(l)
-    return Promise.resolve
+    return Promise.resolve()
   }
   return loadLocale(l).then(
-     => commit(l),
-     => undefined, // offline and never cached: stay on the current language
+     () => commit(l),
+     () => undefined, // offline and never cached: stay on the current language
   )
 }
 

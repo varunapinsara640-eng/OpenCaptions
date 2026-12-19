@@ -315,15 +315,15 @@ export async function transcribeAudioWithGroq(
   const out: Array<{ id: string; start: number; end: number; text: string; words: Word[] }> = [];
   let cursor = offsetSec;
   rawSegments.forEach((seg, idx) => {
-    let rawStart = clampT(parseSec(seg.start, 0) + offsetSec);
+    let rawStart = clampT(parseSec(seg.start, 0));
     if (rawStart < cursor) rawStart = cursor;
-    const rawEnd = clampT(Math.max(rawStart + 0.05, parseSec(seg.end, rawStart - offsetSec + 1) + offsetSec));
+    const rawEnd = clampT(Math.max(rawStart + 0.05, parseSec(seg.end, rawStart + 1)));
     if (rawStart >= maxDur) return;
     const explicitWords: Word[] = Array.isArray(seg.words) ? seg.words.map((w) => {
       const text = String(w.word ?? w.text ?? "").trim();
       if (!text) return null;
-      const wStart = clampT(parseSec(w.start, rawStart - offsetSec) + offsetSec);
-      const wEnd = clampT(Math.max(wStart + 0.02, parseSec(w.end, wStart - offsetSec + 0.2) + offsetSec));
+      const wStart = clampT(parseSec(w.start, rawStart));
+      const wEnd = clampT(Math.max(wStart + 0.02, parseSec(w.end, wStart + 0.2)));
       return { text, start: wStart, end: wEnd };
     }).filter((w): w is Word => w !== null) : [];
     const segText = String(seg.text ?? "").trim() || explicitWords.map((w) => w.text).join(" ");

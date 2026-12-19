@@ -98,6 +98,7 @@ function preloadUiFonts(): Plugin {
 }
 
 export default defineConfig({
+  envPrefix: ['VITE_', 'GEMINI_'],
   base,
   plugins: [
     contentSecurityPolicy(),

@@ -175,54 +175,41 @@ export async function transcribeAudioWithGroq(
 
   const whisperWords: GroqWord[] = []
   console.log('[groq-whisper] offsetSec:', offsetSec, 'words-before-filter:', 'check');
-  const groqKey =
-    (import.meta as any).env?.GROQ_API_KEY ||
-    (globalThis as any).process?.env?.GROQ_API_KEY ||
-    ''
+  try {
+    const proxyRes = await fetch('/api/transcribe', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        audioBase64: wavBase64,
+        mimeType: 'audio/wav',
+        fileName: 'audio.wav',
+        model: 'whisper-large-v3',
+        language: lang !== 'auto' ? lang : undefined,
+      }),
+    })
 
-  if (groqKey) {
-    try {
-      const wavBytes = Uint8Array.from(atob(wavBase64), (c) => c.charCodeAt(0))
-      const form = new FormData()
-      form.append('file', new Blob([wavBytes], { type: 'audio/wav' }), 'audio.wav')
-      form.append('model', 'whisper-large-v3')
-      form.append('response_format', 'verbose_json')
-      form.append('timestamp_granularities[]', 'word')
-      if (lang !== 'auto') form.append('language', lang)
+    if (!proxyRes.ok) {
+      const errBody = await proxyRes.text().catch(() => '')
+      throw new Error(`/api/transcribe HTTP ${proxyRes.status}: ${errBody}`)
+    }
 
-      const wRes = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${groqKey}` },
-        body: form,
-      })
-
-      if (!wRes.ok) { const errBody = await wRes.text().catch(() => ''); throw new Error(`Groq Whisper HTTP ${wRes.status}: ${errBody}`) }
-        const wJson = await wRes.json()
-        if (Array.isArray(wJson?.words)) { console.log('[groq-whisper] raw words:', wJson.words.length)
-          for (const item of wJson.words) {
-            const wStart = Number(item?.start) + offsetSec
-            const wEnd = Number(item?.end) + offsetSec
-            if (Number.isFinite(wStart) && Number.isFinite(wEnd) && wEnd > wStart) {
-              whisperWords.push({
-                word: String(item?.word ?? '').trim(),
-                start: wStart,
-                end: wEnd,
-              })
-            }
-          }
+    const wJson = await proxyRes.json()
+    if (Array.isArray(wJson?.words)) {
+      console.log('[groq-whisper] raw words:', wJson.words.length)
+      for (const item of wJson.words) {
+        const wStart = Number(item?.start) + offsetSec
+        const wEnd = Number(item?.end) + offsetSec
+        if (Number.isFinite(wStart) && Number.isFinite(wEnd) && wEnd > wStart) {
+          whisperWords.push({
+            word: String(item?.word ?? '').trim(),
+            start: wStart,
+            end: wEnd,
+          })
         }
-    } catch (err) { throw new Error(`Groq Whisper request failed: ${err instanceof Error ? err.message : String(err)}`) }
-  }
-
-  const prompt = [
-    `Transcribe this Sinhala audio with timestamps per short phrase (3-4 words) in [mm:ss - mm:ss] text format, matching exact spoken timing. in language "${lang}".`,
-    'Return ONLY JSON in this format:',
-    '{"segments":[{"start":0.0,"end":2.0,"text":"...","words":[{"word":"...","start":0.0,"end":0.4}]}]}',
-    'Keep Sinhala spelling and joined characters exact; timestamps must be seconds from 0.00.',
-  ].join('\n')
-
-  if (!groqKey) {
-    throw new Error('Groq Whisper step skipped: GROQ_API_KEY is missing, so Gemini fallback was aborted.')
+      }
+    }
+  } catch (err) {
+    throw new Error(`Groq Whisper request failed: ${err instanceof Error ? err.message : String(err)}`)
   }
   if (whisperWords.length === 0) {
     throw new Error('Groq Whisper returned 0 word timestamps; aborting before Gemini call.')

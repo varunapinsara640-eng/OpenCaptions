@@ -1,4 +1,4 @@
-﻿import type { VercelRequest, VercelResponse } from '@vercel/node'
+import type { VercelRequest, VercelResponse } from '@vercel/node'
 
 export const config = {
   api: { bodyParser: { sizeLimit: '25mb' } },
@@ -30,6 +30,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     form.append('file', new Blob([buffer], { type: mimeType }), fileName)
     form.append('model', String(model))
     form.append('response_format', 'verbose_json')
+    form.append('timestamp_granularities[]', 'word')
     if (language) form.append('language', String(language))
     if (prompt) form.append('prompt', String(prompt))
 

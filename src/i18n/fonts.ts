@@ -16,6 +16,6 @@ const UI_SCRIPTS: Partial<Record<Locale, { scripts: Script[]; weights: (400 | 50
 /** Load the UI webfont for a locale's script (no-op for Latin, Bengali and Devanagari). */
 export function ensureUiFont(l: Locale): Promise<void> {
   const need = UI_SCRIPTS[l]
-  if (!need) return Promise.resolve
-  return Promise.all(need.scripts.map((s) => loadScriptCss(s, need.weights))).then( => undefined)
+  if (!need) return Promise.resolve()
+  return Promise.all(need.scripts.map((s) => loadScriptCss(s, need.weights))).then(() => undefined)
 }

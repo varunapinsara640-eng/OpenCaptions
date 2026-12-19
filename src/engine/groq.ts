@@ -263,7 +263,7 @@ export async function transcribeAudioWithGroq(
       start,
       end,
       text: String(seg.text ?? '').trim() || words.map((w) => w.text).join(' '),
-      : words.length ? words : buildWeightedWords(String(seg.text ?? ''), start, end),
+      words: words.length ? words : buildWeightedWords(String(seg.text ?? ''), start, end),
     }
   })
 }

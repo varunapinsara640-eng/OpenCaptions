@@ -212,7 +212,7 @@ export async function transcribeAudioWithGroq(
     throw new Error(`Groq Whisper request failed: ${err instanceof Error ? err.message : String(err)}`)
   }
   if (whisperWords.length === 0) {
-    throw new Error('Groq Whisper returned 0 word timestamps; aborting before Gemini call.')
+    console.warn('[groq-whisper] 0 word timestamps; continuing to fallback/text handling')
   }
 
   // Round-robin: rotate starting key for each request

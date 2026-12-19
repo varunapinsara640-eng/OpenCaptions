@@ -264,14 +264,14 @@ export function ExportDialog() {
             </div>
           </div>
           {result.format === 'gif' ? (
-            <img src={result.url} alt={t('export.done')} className="mx-auto max-h-[46vh] rounded-2xl bg-black" />
+            <img src={result.url} alt={t('export.done')} className="mx-auto max-h-[58dvh] rounded-2xl bg-black" />
           ) : (
             <video
               src={result.url}
               controls
               playsInline
               onLoadedMetadata={(e) => (e.currentTarget.currentTime = Math.min(4.5, e.currentTarget.duration / 2))}
-              className={cx('mx-auto max-h-[46vh] rounded-2xl', result.format === 'webm-overlay' ? 'bg-[repeating-conic-gradient(#3333_0_25%,transparent_0_50%)] bg-[length:24px_24px]' : 'bg-black')}
+              className={cx('mx-auto max-h-[58dvh] rounded-2xl', result.format === 'webm-overlay' ? 'bg-[repeating-conic-gradient(#3333_0_25%,transparent_0_50%)] bg-[length:24px_24px]' : 'bg-black')}
             />
           )}
           {result.dubbed && (

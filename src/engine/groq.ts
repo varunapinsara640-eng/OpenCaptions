@@ -12,7 +12,7 @@ function buildTimedSegmentsFromRaw(rawText: string, durationSec = 30) {
         segments: obj.segments,
       };
     }
-  } catch {}
+  } catch (err) { throw new Error(`Groq Whisper request failed: ${err instanceof Error ? err.message : String(err)}`) }
 
   const lines = cleaned.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
   const parsedLines: Array<{ start: number; end: number; text: string }> = [];
@@ -174,6 +174,7 @@ export async function transcribeAudioWithGroq(
   const wavBase64 = float32ToWavBase64(audio, 16000)
 
   const whisperWords: GroqWord[] = []
+  console.log('[groq-whisper] offsetSec:', offsetSec, 'words-before-filter:', 'check');
   const groqKey =
     (import.meta as any).env?.GROQ_API_KEY ||
     (globalThis as any).process?.env?.GROQ_API_KEY ||
@@ -195,9 +196,9 @@ export async function transcribeAudioWithGroq(
         body: form,
       })
 
-      if (wRes.ok) {
+      if (!wRes.ok) { const errBody = await wRes.text().catch(() => ''); throw new Error(`Groq Whisper HTTP ${wRes.status}: ${errBody}`) }
         const wJson = await wRes.json()
-        if (Array.isArray(wJson?.words)) {
+        if (Array.isArray(wJson?.words)) { console.log('[groq-whisper] raw words:', wJson.words.length)
           for (const item of wJson.words) {
             const wStart = Number(item?.start) + offsetSec
             const wEnd = Number(item?.end) + offsetSec
@@ -211,7 +212,7 @@ export async function transcribeAudioWithGroq(
           }
         }
       }
-    } catch {}
+    } catch (err) { throw new Error(`Groq Whisper request failed: ${err instanceof Error ? err.message : String(err)}`) }
   }
 
   const prompt = [
@@ -220,6 +221,13 @@ export async function transcribeAudioWithGroq(
     '{"segments":[{"start":0.0,"end":2.0,"text":"...","words":[{"word":"...","start":0.0,"end":0.4}]}]}',
     'Keep Sinhala spelling and joined characters exact; timestamps must be seconds from 0.00.',
   ].join('\n')
+
+  if (!groqKey) {
+    throw new Error('Groq Whisper step skipped: GROQ_API_KEY is missing, so Gemini fallback was aborted.')
+  }
+  if (whisperWords.length === 0) {
+    throw new Error('Groq Whisper returned 0 word timestamps; aborting before Gemini call.')
+  }
 
   // Round-robin: rotate starting key for each request
   const startIndex = nextKeyIndex % keys.length
@@ -284,29 +292,54 @@ export async function transcribeAudioWithGroq(
     words?: Array<{ word?: unknown; text?: unknown; start?: unknown; end?: unknown }>
   }> = Array.isArray(parsed?.segments) ? parsed.segments : []
 
-  return rawSegments.map((seg, idx) => {
-    const start = parseSec(seg.start, 0) + offsetSec
-    const end = Math.max(start + 0.05, parseSec(seg.end, start - offsetSec + 1) + offsetSec)
-    const words: Word[] = Array.isArray(seg.words)
-      ? seg.words
-          .map((w) => {
-            const text = String(w.word ?? w.text ?? '').trim()
-            if (!text) return null
-            const wStart = parseSec(w.start, start - offsetSec) + offsetSec
-            const wEnd = Math.max(wStart + 0.02, parseSec(w.end, wStart - offsetSec + 0.2) + offsetSec)
-            return { text, start: wStart, end: wEnd }
-          })
-          .filter((w): w is Word => w !== null)
-      : []
-
-    return {
-      id: `${idPrefix}-${idx}`,
-      start,
-      end,
-      text: String(seg.text ?? '').trim() || words.map((w) => w.text).join(' '),
-      words: words.length ? words : projectGeminiTextToWhisperWords(String(seg.text ?? ''), whisperWords.filter((w) => w.end > start && w.start < end), start, end),
+  const MAX_SEG_SEC = 5.0;
+  const rawDur = Number((globalThis as any).__audioDurationSec);
+  const maxDur = Number.isFinite(rawDur) && rawDur > 0 ? rawDur : Infinity;
+  const clampT = (v: number) => Math.max(0, Math.min(v, maxDur));
+  const out: Array<{ id: string; start: number; end: number; text: string; words: Word[] }> = [];
+  let cursor = offsetSec;
+  rawSegments.forEach((seg, idx) => {
+    let rawStart = clampT(parseSec(seg.start, 0) + offsetSec);
+    if (rawStart < cursor) rawStart = cursor;
+    const rawEnd = clampT(Math.max(rawStart + 0.05, parseSec(seg.end, rawStart - offsetSec + 1) + offsetSec));
+    if (rawStart >= maxDur) return;
+    const explicitWords: Word[] = Array.isArray(seg.words) ? seg.words.map((w) => {
+      const text = String(w.word ?? w.text ?? "").trim();
+      if (!text) return null;
+      const wStart = clampT(parseSec(w.start, rawStart - offsetSec) + offsetSec);
+      const wEnd = clampT(Math.max(wStart + 0.02, parseSec(w.end, wStart - offsetSec + 0.2) + offsetSec));
+      return { text, start: wStart, end: wEnd };
+    }).filter((w): w is Word => w !== null) : [];
+    const segText = String(seg.text ?? "").trim() || explicitWords.map((w) => w.text).join(" ");
+    const windowWhisper = whisperWords.filter((w) => w.end > rawStart && w.start < rawEnd);
+    const words = windowWhisper.length ? projectGeminiTextToWhisperWords(segText, windowWhisper, rawStart, rawEnd) : explicitWords;
+    if (words.length > 0) {
+      let chunk: Word[] = [], chunkStart = clampT(Math.max(words[0].start, cursor)), subIdx = 0;
+      const flush = () => {
+        if (!chunk.length) return;
+        const cStart = clampT(Math.max(chunk[0].start, cursor));
+        const cEnd = clampT(Math.max(cStart + 0.05, chunk[chunk.length - 1].end));
+        if (cStart >= maxDur) { chunk = []; return; }
+        out.push({ id: idPrefix + "-" + idx + "-" + (subIdx++), start: cStart, end: cEnd, text: chunk.map((w) => w.text).join(" "), words: chunk });
+        cursor = cEnd; chunk = [];
+      };
+      for (const w of words) {
+        const wStart = clampT(Math.max(w.start, cursor));
+        const wEnd = clampT(Math.max(wStart + 0.02, w.end));
+        if (chunk.length > 0 && (wEnd - chunkStart) > MAX_SEG_SEC) { flush(); chunkStart = wStart; }
+        chunk.push({ ...w, start: wStart, end: wEnd });
+      }
+      flush(); return;
     }
-  })
+    for (let t = rawStart; t < rawEnd; t += MAX_SEG_SEC) {
+      const sT = clampT(Math.max(t, cursor));
+      const eT = clampT(Math.min(rawEnd, sT + MAX_SEG_SEC));
+      if (eT <= sT + 0.02) break;
+      out.push({ id: idPrefix + "-" + idx + "-" + Math.floor((t - rawStart) / MAX_SEG_SEC), start: sT, end: eT, text: segText, words: [] });
+      cursor = eT;
+    }
+  });
+  return out;
 }
 export function projectGeminiTextToWhisperWords(
   geminiText: string,

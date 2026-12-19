@@ -118,7 +118,7 @@ export function Editor() {
         )}
 
         {/* Center: preview */}
-        <main className="relative flex min-h-0 min-w-0 flex-col max-lg:h-[56dvh] max-lg:shrink-0 lg:flex-1">
+        <main className="relative flex min-h-0 min-w-0 flex-col max-lg:h-[64dvh] max-lg:shrink-0 lg:flex-1">
           <div className="pointer-events-none absolute inset-0 overflow-hidden">
             <div className="oc-glow absolute inset-x-0 top-1/4 mx-auto size-[60%] rounded-full bg-glow-a blur-[120px]" />
           </div>

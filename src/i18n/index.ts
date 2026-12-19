@@ -59,7 +59,7 @@ export const dictionaries: Partial<Record<Locale, Partial<Messages>>> = { en }
 export async function loadLocale(l: Locale): Promise<Partial<Messages>> {
   const have = dictionaries[l]
   if (have) return have
-  const dict = await loaders[l as Lazy]()
+  const dict = await loaders[l as Lazy]
   dictionaries[l] = dict
   return dict
 }
@@ -71,10 +71,10 @@ export async function loadLocale(l: Locale): Promise<Partial<Messages>> {
 export function matchLocale(langs: readonly (string | null | undefined)[]): Locale | null {
   for (const raw of langs) {
     if (!raw) continue
-    const lang = raw.trim()
-    const exact = LOCALES.find((l) => l.tag.toLowerCase() === lang.toLowerCase())
+    const lang = raw.trim
+    const exact = LOCALES.find((l) => l.tag.toLowerCase === lang.toLowerCase)
     if (exact) return exact.id
-    const base = lang.split(/[-_]/)[0].toLowerCase()
+    const base = lang.split(/[-_]/)[0].toLowerCase
     const byBase = LOCALES.find((l) => l.tag.split('-')[0] === base)
     if (byBase) return byBase.id
   }
@@ -100,7 +100,7 @@ export function detectLocale(): Locale {
 }
 
 let locale: Locale = 'en'
-const listeners = new Set<() => void>()
+const listeners = new Set< => void>
 
 /** Mirror the locale onto <html lang dir> (screen readers, font shaping, logical CSS). */
 function applyDocument(l: Locale): void {
@@ -109,13 +109,13 @@ function applyDocument(l: Locale): void {
   const root = document.documentElement
   root.lang = info.tag
   root.dir = info.dir
-  void import('./fonts').then((m) => m.ensureUiFont(l)).catch(() => undefined)
+  void import('./fonts').then((m) => m.ensureUiFont(l)).catch( => undefined)
 }
 
 function commit(l: Locale): void {
   locale = l
   applyDocument(l)
-  listeners.forEach((f) => f())
+  listeners.forEach((f) => f)
 }
 
 /**
@@ -123,7 +123,7 @@ function commit(l: Locale): void {
  * switches synchronously; other locales switch as soon as their chunk has loaded.
  */
 export function setLocale(l: Locale, opts: { persist?: boolean } = {}): Promise<void> {
-  if (!isLocale(l)) return Promise.resolve()
+  if (!isLocale(l)) return Promise.resolve
   if (opts.persist !== false) {
     try {
       localStorage.setItem(STORAGE_KEY, l)
@@ -133,11 +133,11 @@ export function setLocale(l: Locale, opts: { persist?: boolean } = {}): Promise<
   }
   if (dictionaries[l]) {
     commit(l)
-    return Promise.resolve()
+    return Promise.resolve
   }
   return loadLocale(l).then(
-    () => commit(l),
-    () => undefined, // offline and never cached: stay on the current language
+     => commit(l),
+     => undefined, // offline and never cached: stay on the current language
   )
 }
 
@@ -148,25 +148,25 @@ export function setLocale(l: Locale, opts: { persist?: boolean } = {}): Promise<
 export function initLocale(l: Locale): void {
   if (locale === l || !isLocale(l)) return
   if (dictionaries[l]) commit(l)
-  else void loadLocale(l).then(() => commit(l), () => undefined)
+  else void loadLocale(l).then( => commit(l),  => undefined)
 }
 
-export function getLocale(): Locale {
+export function getLocale: Locale {
   return locale
 }
 
 /** BCP 47 tag of the current locale, for Intl and <html lang>. */
-export function getLocaleTag(): string {
+export function getLocaleTag: string {
   return localeInfo(locale).tag
 }
 
-export function getDir(): 'ltr' | 'rtl' {
+export function getDir: 'ltr' | 'rtl' {
   return localeInfo(locale).dir
 }
 
 export function t(key: MessageKey, vars?: Record<string, string | number>): string {
   const msg: string = dictionaries[locale]?.[key] || en[key]
-  return formatMessage(msg, vars, getLocaleTag())
+  return formatMessage(msg, vars, getLocaleTag)
 }
 
 /**
@@ -180,19 +180,19 @@ export function styleTagline(s: { id: string; tagline: string }): string {
 
 /** Number in the current locale (digits, separators). */
 export function formatNumber(n: number, opts?: Intl.NumberFormatOptions): string {
-  return new Intl.NumberFormat(getLocaleTag(), opts).format(n)
+  return new Intl.NumberFormat(getLocaleTag, opts).format(n)
 }
 
 /** Short date in the current locale. */
 export function formatDate(d: Date | number, opts: Intl.DateTimeFormatOptions = { dateStyle: 'medium' }): string {
-  return new Intl.DateTimeFormat(getLocaleTag(), opts).format(d)
+  return new Intl.DateTimeFormat(getLocaleTag, opts).format(d)
 }
 
 /** A language's name in the current UI language ("de" -> "Alemán" in Spanish), or the fallback. */
 export function languageName(code: string, fallback = code): string {
   try {
-    const name = new Intl.DisplayNames([getLocaleTag()], { type: 'language', fallback: 'none' }).of(code)
-    return name ? name.charAt(0).toLocaleUpperCase(getLocaleTag()) + name.slice(1) : fallback
+    const name = new Intl.DisplayNames([getLocaleTag], { type: 'language', fallback: 'none' }).of(code)
+    return name ? name.charAt(0).toLocaleUpperCase(getLocaleTag) + name.slice(1) : fallback
   } catch {
     return fallback
   }
@@ -203,34 +203,34 @@ const DISPLAY_CODE: Record<string, string> = { jw: 'jv' }
 
 /** Language list with names in the current UI language, sorted the way that language sorts. */
 export function localizedLanguages<T extends { code: string; name: string }>(list: readonly T[]): T[] {
-  const collator = new Intl.Collator(getLocaleTag())
+  const collator = new Intl.Collator(getLocaleTag)
   return list
     .map((l) => ({ ...l, name: languageName(DISPLAY_CODE[l.code] ?? l.code, l.name) }))
     .sort((a, b) => collator.compare(a.name, b.name))
 }
 
 /** Re-render on locale change and return the translator. */
-export function useT(): typeof t {
-  useLocale()
+export function useT: typeof t {
+  useLocale
   return t
 }
 
 /** Current locale, re-rendering when it changes. */
-export function useLocale(): Locale {
+export function useLocale: Locale {
   return useSyncExternalStore(
     (f) => {
       listeners.add(f)
-      return () => listeners.delete(f)
+      return  => listeners.delete(f)
     },
-    () => locale,
-    () => locale,
+     => locale,
+     => locale,
   )
 }
 
 // First paint: detect, then (for a lazily loaded language) wait for its chunk before the app
 // renders, so people never see an English flash. A failed load keeps English.
 if (typeof window !== 'undefined') {
-  const initial = detectLocale()
+  const initial = detectLocale
   if (!dictionaries[initial]) {
     try {
       await loadLocale(initial)

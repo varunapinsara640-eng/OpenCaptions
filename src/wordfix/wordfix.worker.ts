@@ -5,7 +5,6 @@
  */
 import { AutoTokenizer, ChatterboxModel, env, Tensor } from '@huggingface/transformers'
 import ortWasmMjs from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.mjs?url'
-import ortWasm from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url'
 import { trimSilence } from '../dub/stretch'
 import { isAllowedModelUrl, WORDFIX_MODEL } from './model'
 import { isFixRequest, type FixRequest, type FixResponse } from './protocol'
@@ -17,7 +16,7 @@ const ctx = self as unknown as {
 
 env.allowLocalModels = false
 const onnxWasm = env.backends.onnx.wasm as { wasmPaths?: unknown } | undefined
-if (onnxWasm) onnxWasm.wasmPaths = { mjs: ortWasmMjs, wasm: ortWasm }
+if (onnxWasm) onnxWasm.wasmPaths = { mjs: ortWasmMjs, wasm: undefined }
 
 type Speaker = Record<string, unknown>
 interface Loaded {

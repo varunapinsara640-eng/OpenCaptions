@@ -20,12 +20,12 @@ export type Block =
   | { t: 'table'; head: Inline[][]; rows: Inline[][][] }
   | { t: 'quote'; c: Inline[] }
 
-/** GitHub-style heading anchor: lowercase, punctuation and emoji dropped, spaces to hyphens. */
+/** the web app-style heading anchor: lowercase, punctuation and emoji dropped, spaces to hyphens. */
 export function slugify(text: string): string {
   return text
-    .toLowerCase()
+    .toLowerCase
     .replace(/[^\p{L}\p{N}\s-]/gu, '')
-    .trim()
+    .trim
     .replace(/\s+/g, '-')
 }
 
@@ -52,7 +52,7 @@ export function parseInline(src: string): Inline[] {
     if (ch === '`') {
       const end = src.indexOf('`', i + 1)
       if (end > i) {
-        flush()
+        flush
         out.push({ t: 'code', v: src.slice(i + 1, end) })
         i = end + 1
         continue
@@ -61,7 +61,7 @@ export function parseInline(src: string): Inline[] {
     if (src.startsWith('**', i) && (i === 0 || !/[\p{L}\p{N}]/u.test(src[i - 1]))) {
       const end = src.indexOf('**', i + 2)
       if (end > i + 2) {
-        flush()
+        flush
         out.push({ t: 'strong', c: parseInline(src.slice(i + 2, end)) })
         i = end + 2
         continue
@@ -70,7 +70,7 @@ export function parseInline(src: string): Inline[] {
     if (ch === '_' && (i === 0 || /\s|\(/.test(src[i - 1]))) {
       const end = src.indexOf('_', i + 1)
       if (end > i + 1 && (end === src.length - 1 || /[\s.,;:!?)]/.test(src[end + 1]))) {
-        flush()
+        flush
         out.push({ t: 'em', c: parseInline(src.slice(i + 1, end)) })
         i = end + 1
         continue
@@ -89,9 +89,9 @@ export function parseInline(src: string): Inline[] {
       }
       if (close > i && src[close + 1] === '(') {
         const end = src.indexOf(')', close + 2)
-        const href = end > close ? src.slice(close + 2, end).trim() : ''
+        const href = end > close ? src.slice(close + 2, end).trim : ''
         if (href && !/\s/.test(href)) {
-          flush()
+          flush
           out.push({ t: 'link', href, c: parseInline(src.slice(i + 1, close)) })
           i = end + 1
           continue
@@ -101,23 +101,23 @@ export function parseInline(src: string): Inline[] {
     text += ch
     i++
   }
-  flush()
+  flush
   return out
 }
 
 const cells = (row: string) =>
   row
-    .trim()
+    .trim
     .replace(/^\|/, '')
     .replace(/\|$/, '')
     .split('|')
-    .map((c) => parseInline(c.trim()))
+    .map((c) => parseInline(c.trim))
 
 /** Block-level Markdown to a list of blocks. */
 export function parseMarkdown(src: string): Block[] {
   const lines = src.replace(/\r\n?/g, '\n').split('\n')
   const blocks: Block[] = []
-  const ids = new Map<string, number>()
+  const ids = new Map<string, number>
   const uniqueId = (text: string) => {
     const base = slugify(text).replace(/^-+|-+$/g, '') || 'section'
     const n = ids.get(base) ?? 0
@@ -125,20 +125,20 @@ export function parseMarkdown(src: string): Block[] {
     return n ? `${base}-${n}` : base
   }
   let para: string[] = []
-  const flushPara = () => {
+  const flushPara =  => {
     if (para.length) blocks.push({ t: 'p', c: parseInline(para.join(' ')) })
     para = []
   }
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]
-    const trimmed = line.trim()
+    const trimmed = line.trim
     if (!trimmed) {
-      flushPara()
+      flushPara
       continue
     }
     const h = /^(#{1,6})\s+(.*)$/.exec(trimmed)
     if (h) {
-      flushPara()
+      flushPara
       const level = h[1].length
       if (level === 1) continue
       const c = parseInline(h[2].replace(/\s+#+$/, ''))
@@ -146,11 +146,11 @@ export function parseMarkdown(src: string): Block[] {
       continue
     }
     if (trimmed.startsWith('|') && i + 1 < lines.length && /^\s*\|?\s*:?-{3,}/.test(lines[i + 1])) {
-      flushPara()
+      flushPara
       const head = cells(trimmed)
       const rows: Inline[][][] = []
       i += 2
-      while (i < lines.length && lines[i].trim().startsWith('|')) rows.push(cells(lines[i++]))
+      while (i < lines.length && lines[i].trim.startsWith('|')) rows.push(cells(lines[i++]))
       i--
       blocks.push({ t: 'table', head, rows })
       continue
@@ -158,14 +158,14 @@ export function parseMarkdown(src: string): Block[] {
     const bullet = /^\s*[-*+]\s+(.*)$/.exec(line)
     const numbered = /^\s*\d+[.)]\s+(.*)$/.exec(line)
     if (bullet || numbered) {
-      flushPara()
+      flushPara
       const kind = bullet ? 'ul' : 'ol'
       const re = kind === 'ul' ? /^\s*[-*+]\s+(.*)$/ : /^\s*\d+[.)]\s+(.*)$/
       const items: string[] = []
       while (i < lines.length) {
         const m = re.exec(lines[i])
         if (m) items.push(m[1])
-        else if (lines[i].trim() && /^\s{2,}/.test(lines[i]) && items.length) items[items.length - 1] += ` ${lines[i].trim()}`
+        else if (lines[i].trim && /^\s{2,}/.test(lines[i]) && items.length) items[items.length - 1] += ` ${lines[i].trim}`
         else break
         i++
       }
@@ -174,16 +174,16 @@ export function parseMarkdown(src: string): Block[] {
       continue
     }
     if (trimmed.startsWith('>')) {
-      flushPara()
+      flushPara
       const quote: string[] = []
-      while (i < lines.length && lines[i].trim().startsWith('>')) quote.push(lines[i++].trim().replace(/^>\s?/, ''))
+      while (i < lines.length && lines[i].trim.startsWith('>')) quote.push(lines[i++].trim.replace(/^>\s?/, ''))
       i--
       blocks.push({ t: 'quote', c: parseInline(quote.join(' ')) })
       continue
     }
     para.push(trimmed)
   }
-  flushPara()
+  flushPara
   return blocks
 }
 

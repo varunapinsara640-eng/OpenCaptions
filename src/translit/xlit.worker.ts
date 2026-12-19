@@ -2,7 +2,7 @@
  * IndicXlit worker: downloads the ~13 MB int8 ONNX pair once (Cache API), then
  * transliterates batches of Bengali / Devanagari words to Roman script off the main thread.
  */
-import * as ort from 'onnxruntime-web/webgpu'
+import * as ort from 'onnxruntime-web'
 // Same self-hosted ONNX Runtime build as the Whisper and AI workers (cached once, works offline).
 import ortWasmMjs from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.mjs?url'
 import ortWasm from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url'

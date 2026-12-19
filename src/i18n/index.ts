@@ -151,16 +151,16 @@ export function initLocale(l: Locale): void {
   else void loadLocale(l).then(() => commit(l), () => undefined)
 }
 
-export function getLocale: Locale {
+export function getLocale(): Locale {
   return locale
 }
 
 /** BCP 47 tag of the current locale, for Intl and <html lang>. */
-export function getLocaleTag: string {
+export function getLocaleTag(): string {
   return localeInfo(locale).tag
 }
 
-export function getDir: 'ltr' | 'rtl' {
+export function getDir(): 'ltr' | 'rtl' {
   return localeInfo(locale).dir
 }
 
@@ -210,13 +210,13 @@ export function localizedLanguages<T extends { code: string; name: string }>(lis
 }
 
 /** Re-render on locale change and return the translator. */
-export function useT: typeof t {
+export function useT(): typeof t {
   useLocale
   return t
 }
 
 /** Current locale, re-rendering when it changes. */
-export function useLocale: Locale {
+export function useLocale(): Locale {
   return useSyncExternalStore(
     (f) => {
       listeners.add(f)

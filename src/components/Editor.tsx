@@ -111,14 +111,14 @@ export function Editor() {
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         {/* Left: style/brand/format/cuts (desktop) */}
         {desktop && (
-          <aside className="flex w-[340px] shrink-0 flex-col border-e border-line bg-surface/40" aria-label={t('editor.designPanels')} data-tour="panels">
+          <aside className="hidden w-[340px] shrink-0 flex-col lg:flex border-e border-line bg-surface/40" aria-label={t('editor.designPanels')} data-tour="panels">
             <PanelTabs value={panel} onChange={(p) => setUi({ panel: p })} />
             <div className="oc-scroll min-h-0 flex-1 overflow-y-auto p-4">{panelBody(panel)}</div>
           </aside>
         )}
 
         {/* Center: preview */}
-        <main className="relative flex min-h-0 min-w-0 flex-col max-lg:h-[46dvh] max-lg:shrink-0 lg:flex-1">
+        <main className="relative flex min-h-0 min-w-0 flex-col max-lg:h-[56dvh] max-lg:shrink-0 lg:flex-1">
           <div className="pointer-events-none absolute inset-0 overflow-hidden">
             <div className="oc-glow absolute inset-x-0 top-1/4 mx-auto size-[60%] rounded-full bg-glow-a blur-[120px]" />
           </div>
@@ -131,7 +131,7 @@ export function Editor() {
 
         {/* Right: transcript (desktop) */}
         {desktop ? (
-          <aside className="flex w-[380px] shrink-0 flex-col border-s border-line bg-surface/40" aria-label={t('editor.transcript')} data-tour="transcript">
+          <aside className="hidden w-[380px] shrink-0 flex-col lg:flex border-s border-line bg-surface/40" aria-label={t('editor.transcript')} data-tour="transcript">
             <TranscriptHeader onImport={onImport} onTranscribe={onTranscribe} />
             {importError && <p className="mx-4 rounded-lg bg-cut/10 px-3 py-2 text-xs text-cut">{importError}</p>}
             <div className="min-h-0 flex-1">

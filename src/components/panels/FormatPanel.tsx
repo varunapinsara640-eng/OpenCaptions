@@ -13,7 +13,7 @@ export function FormatPanel() {
     <div className="space-y-6">
       <section>
         <SectionLabel>{t('format.aspect')}</SectionLabel>
-        <div className="grid grid-cols-5 gap-2" role="radiogroup" aria-label={t('format.aspect')}>
+        <div className="grid grid-cols-3 sm:grid-cols-5 gap-2" role="radiogroup" aria-label={t('format.aspect')}>
           {ASPECTS.map((a) => {
             const ratio = a.ratio ?? 1.4
             const active = r.aspect === a.id

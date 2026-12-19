@@ -100,7 +100,7 @@ export function detectLocale(): Locale {
 }
 
 let locale: Locale = 'en'
-const listeners = new Set< => void>
+const listeners = new Set<() => void>
 
 /** Mirror the locale onto <html lang dir> (screen readers, font shaping, logical CSS). */
 function applyDocument(l: Locale): void {

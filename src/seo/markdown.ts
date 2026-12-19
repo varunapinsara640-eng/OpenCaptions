@@ -125,7 +125,7 @@ export function parseMarkdown(src: string): Block[] {
     return n ? `${base}-${n}` : base
   }
   let para: string[] = []
-  const flushPara =  => {
+  const flushPara = () => {
     if (para.length) blocks.push({ t: 'p', c: parseInline(para.join(' ')) })
     para = []
   }

@@ -5,10 +5,11 @@
  * the font files themselves still download per unicode-range subset, on demand.
  */
 
-export type Script = 'tamil' | 'telugu' | 'gujarati' | 'arabic' | 'urdu' | 'japanese'
+export type Script = 'sinhala' | 'tamil' | 'telugu' | 'gujarati' | 'arabic' | 'urdu' | 'japanese'
 
 /** Family each script renders with. Urdu UI text uses Nastaliq; captions use Noto Sans Arabic. */
 export const SCRIPT_FAMILY: Record<Script, string> = {
+  sinhala: 'Noto Sans Sinhala',
   tamil: 'Noto Sans Tamil',
   telugu: 'Noto Sans Telugu',
   gujarati: 'Noto Sans Gujarati',
@@ -18,6 +19,7 @@ export const SCRIPT_FAMILY: Record<Script, string> = {
 }
 
 const SCRIPT_TEST: [Exclude<Script, 'urdu'>, RegExp][] = [
+  ['sinhala', /[\\u0D80-\\u0DFF]/],
   ['tamil', /[\u0B80-\u0BFF]/],
   ['telugu', /[\u0C00-\u0C7F]/],
   ['gujarati', /[\u0A80-\u0AFF]/],
@@ -32,6 +34,12 @@ export function scriptsIn(text: string): Exclude<Script, 'urdu'>[] {
 
 type Weight = 400 | 500 | 600 | 700
 const CSS: Record<Script, Partial<Record<Weight, () => Promise<unknown>>>> = {
+  sinhala: {
+    400: () => import('@fontsource/noto-sans-sinhala/400.css'),
+    500: () => import('@fontsource/noto-sans-sinhala/500.css'),
+    600: () => import('@fontsource/noto-sans-sinhala/600.css'),
+    700: () => import('@fontsource/noto-sans-sinhala/700.css'),
+  },
   tamil: {
     400: () => import('@fontsource/noto-sans-tamil/tamil-400.css'),
     500: () => import('@fontsource/noto-sans-tamil/tamil-500.css'),
@@ -92,6 +100,7 @@ export function loadScriptCss(script: Script, weights: readonly Weight[]): Promi
 }
 
 const SAMPLE: Record<Script, string> = {
+  sinhala: 'සිංහල',
   tamil: 'தமிழ்',
   telugu: 'తెలుగు',
   gujarati: 'ગુજરાતી',

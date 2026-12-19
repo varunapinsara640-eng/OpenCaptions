@@ -3,14 +3,14 @@
 
 /** Scripts the latin display fonts lack fall back to these. */
 export const FALLBACK_STACK =
-  '"Noto Sans Bengali", "Noto Sans Devanagari", "Noto Sans Tamil", "Noto Sans Telugu", "Noto Sans Gujarati", "Noto Sans Arabic", "Geist Variable", "Noto Sans JP", system-ui, sans-serif'
+  '"Noto Sans Bengali", "Noto Sans Devanagari", "Noto Sans Sinhala", "Noto Sans Tamil", "Noto Sans Telugu", "Noto Sans Gujarati", "Noto Sans Arabic", "Geist Variable", "Noto Sans JP", system-ui, sans-serif'
 export const EMOJI_STACK = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif'
 
 /** Families the fallback stack loads from the app's own @font-face rules. */
 export const FALLBACK_FAMILIES = [
   'Noto Sans Bengali',
   'Noto Sans Devanagari',
-  'Noto Sans Tamil',
+  'Noto Sans Sinhala', 'Noto Sans Tamil',
   'Noto Sans Telugu',
   'Noto Sans Gujarati',
   'Noto Sans Arabic',

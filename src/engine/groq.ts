@@ -65,6 +65,24 @@ const MAX_ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${
 
 let nextKeyIndex = 0
 
+
+function buildWeightedWords(text: string, start: number, end: number): Array<{ text: string; start: number; end: number }> {
+  const tokens = text.trim().split(/\s+/).filter(Boolean)
+  if (!tokens.length) return []
+  const safeStart = Math.max(0, start)
+  const safeEnd = Math.max(safeStart + 0.12, end)
+  const weights = tokens.map((t) => Math.max(1, [...t].length))
+  const total = weights.reduce((a, b) => a + b, 0)
+  let cursor = safeStart
+  return tokens.map((t, i) => {
+    const slice = ((safeEnd - safeStart) * weights[i]) / total
+    const wStart = cursor
+    const wEnd = i === tokens.length - 1 ? safeEnd : Math.max(wStart + 0.05, cursor + slice)
+    cursor = wEnd
+    return { text: t, start: Number(wStart.toFixed(3)), end: Number(wEnd.toFixed(3)) }
+  })
+}
+
 export interface GroqWord {
   word: string
   start: number
@@ -245,7 +263,7 @@ export async function transcribeAudioWithGroq(
       start,
       end,
       text: String(seg.text ?? '').trim() || words.map((w) => w.text).join(' '),
-      words,
+      : words.length ? words : buildWeightedWords(String(seg.text ?? ''), start, end),
     }
   })
 }

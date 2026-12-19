@@ -17,7 +17,7 @@ function parseGeminiTranscript(rawText: string) {
     }
     return {
       segments: cleaned
-        ? [{ start: 0, end: 5, text: cleaned, words: [] }]
+        ? []
         : [],
     }
   }
@@ -342,7 +342,7 @@ export async function transcribeAudioWithGroq(
       for (const w of words) {
         const wStart = clampT(Math.max(w.start, cursor));
         const wEnd = clampT(Math.max(wStart + 0.02, w.end));
-        if (chunk.length > 0 && (wEnd - chunkStart) > MAX_SEG_SEC) { flush(); chunkStart = wStart; }
+        if (chunk.length > 0) { flush(); chunkStart = wStart; }
         chunk.push({ ...w, start: wStart, end: wEnd });
       }
       flush(); return;

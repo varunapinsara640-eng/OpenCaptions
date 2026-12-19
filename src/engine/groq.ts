@@ -1,5 +1,62 @@
 import type { Segment, Word } from './types'
 
+function buildTimedSegmentsFromRaw(rawText: string, durationSec = 30) {
+  const cleaned = String(rawText ?? '').replace(/```json|```/gi, '').trim();
+  const safeDuration = Number.isFinite(durationSec) && durationSec > 0 ? durationSec : 30;
+
+  try {
+    const obj = JSON.parse(cleaned);
+    if (Array.isArray(obj?.segments) && obj.segments.length > 0) {
+      return {
+        text: String(obj.text ?? obj.segments.map((s: any) => s.text).join(' ')).trim(),
+        segments: obj.segments,
+      };
+    }
+  } catch {}
+
+  const lines = cleaned.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const parsedLines: Array<{ start: number; end: number; text: string }> = [];
+  const toSec = (t: string) => {
+    const parts = t.split(':').map(Number);
+    if (parts.length === 2) return parts[0] * 60 + parts[1];
+    if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+    return Number(t) || 0;
+  };
+
+  for (const line of lines) {
+    const m = line.match(/^\[?(\d{1,2}:\d{2}(?:\.\d+)?|\d+(?:\.\d+)?)\s*(?:-|–|to)\s*(\d{1,2}:\d{2}(?:\.\d+)?|\d+(?:\.\d+)?)\]?\s*[:\-]?\s*(.+)$/);
+    if (m) {
+      const start = toSec(m[1]);
+      const end = Math.max(start + 0.4, toSec(m[2]));
+      parsedLines.push({ start, end, text: m[3].trim() });
+    }
+  }
+
+  if (parsedLines.length > 0) {
+    return { text: parsedLines.map((s) => s.text).join(' '), segments: parsedLines };
+  }
+
+  const words = cleaned.replace(/\[[^\]]*\]/g, '').split(/\s+/).filter(Boolean);
+  if (words.length === 0) return { text: '', segments: [] };
+
+  const chunkSize = 3;
+  const chunks: string[] = [];
+  for (let i = 0; i < words.length; i += chunkSize) {
+    chunks.push(words.slice(i, i + chunkSize).join(' '));
+  }
+
+  const step = safeDuration / chunks.length;
+  const segments = chunks.map((text, idx) => ({
+    start: Number((idx * step).toFixed(2)),
+    end: Number((idx === chunks.length - 1 ? safeDuration : (idx + 1) * step).toFixed(2)),
+    text,
+  }));
+
+  return { text: words.join(' '), segments };
+}
+(globalThis as any).buildTimedSegmentsFromRaw = buildTimedSegmentsFromRaw;
+
+
 // Keys දෙක මාරුවෙන් මාරුවට (round-robin) use වෙනවා
 const EMBEDDED_MAX_API_KEYS: string[] = []
 

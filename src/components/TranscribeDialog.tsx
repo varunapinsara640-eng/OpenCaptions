@@ -9,6 +9,7 @@ import { setUi, useProject, useUi } from '../state/store'
 import { formatClock } from '../lib/clock'
 import { Button, Dialog, SectionLabel, Segmented, Toggle } from './ui'
 import { detectWebGpu } from '../lib/webgpu'
+import { SiriCaptionLoader } from './SiriCaptionLoader'
 
 /** Above this, the dialog explains that captions are made in saved, resumable parts. */
 const LONG_MEDIA_SEC = 10 * 60
@@ -72,6 +73,11 @@ export function TranscribeDialog() {
 
   return (
     <Dialog open={open} onClose={close} title={t('transcribe.title')}>
+      <SiriCaptionLoader
+        open={busy}
+        label={busy ? (t(stageKey) ?? progress?.stage) : undefined}
+        percent={typeof progress?.progress === 'number' ? progress.progress * 100 : undefined}
+      />
       {busy ? (
         <>
 <div className="py-4" aria-live="polite">

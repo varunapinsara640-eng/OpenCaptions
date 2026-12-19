@@ -6,6 +6,7 @@ import { setUi, type UiState } from '../../state/store'
 import { PANEL_ICONS } from './panel-icons'
 
 type Panel = UiState['panel']
+type SheetTab = Panel | 'transcript'
 const TABS = (Object.keys(PANEL_ICONS) as Panel[]).map((id) => ({ id, icon: PANEL_ICONS[id] }))
 
 type Snap = 'peek' | 'full'
@@ -17,16 +18,16 @@ type Snap = 'peek' | 'full'
  */
 export function MobileEditor({ transcript, panelBody }: { transcript: ReactNode; panelBody: (p: Panel) => ReactNode }) {
   const t = useT()
-  const [open, setOpen] = useState<Panel | null>(null)
+  const [open, setOpen] = useState<Panel | 'transcript' | null>(null)
   const [snap, setSnap] = useState<Snap>('peek')
   const [dragY, setDragY] = useState(0)
   const drag = useRef<{ y0: number; t0: number } | null>(null)
   const sheetRef = useRef<HTMLDivElement>(null)
   const titleId = useId()
 
-  const show = (p: Panel) => {
+  const show = (p: SheetTab) => {
     if (open === p) return close()
-    setUi({ panel: p })
+    if (p !== 'transcript') setUi({ panel: p })
     setOpen(p)
   }
   function close() {
@@ -72,10 +73,8 @@ export function MobileEditor({ transcript, panelBody }: { transcript: ReactNode;
   }
 
   return (
-    <section className="relative flex min-h-0 flex-1 flex-col border-t border-line" aria-label={t('editor.panels')}>
-      <div className="oc-scroll min-h-0 flex-1 overflow-y-auto" data-tour="transcript">
-        {transcript}
-      </div>
+    <section className="relative flex shrink-0 flex-col border-t border-line" aria-label={t('editor.panels')}>
+      <div className="hidden" data-tour="transcript" />
 
       {open && (
         <div
@@ -90,7 +89,7 @@ export function MobileEditor({ transcript, panelBody }: { transcript: ReactNode;
             'z-30 flex flex-col rounded-t-[1.5rem] border border-b-0 border-line bg-surface shadow-[0_-20px_60px_-20px_rgb(0_0_0/0.5)] outline-none',
             'animate-sheet',
             'inset-x-0 bottom-[calc(3.75rem+env(safe-area-inset-bottom))]',
-            snap === 'full' ? 'fixed top-[22dvh]' : 'absolute top-0',
+            snap === 'full' ? 'fixed top-[20dvh]' : 'fixed top-[54dvh]',
           )}
           style={{
             transform: dragY ? `translateY(${Math.max(-40, dragY)}px)` : undefined,
@@ -131,16 +130,16 @@ export function MobileEditor({ transcript, panelBody }: { transcript: ReactNode;
               </button>
             </div>
           </div>
-          <div className="oc-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-6">{panelBody(open)}</div>
+          <div className="oc-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-6">{open === 'transcript' ? transcript : panelBody(open)}</div>
         </div>
       )}
 
       <nav
-        className="relative z-40 grid shrink-0 grid-cols-9 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
+        className="relative z-40 flex shrink-0 flex-nowrap items-center gap-1 overflow-x-auto border-t border-line bg-surface/95 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur"
         aria-label={t('editor.panels')}
         data-tour="panels"
       >
-        <TabButton active={open === null} onClick={close} label={t('editor.transcript')} icon={Captions} testId="sheet-tab-transcript" />
+        <TabButton active={open === 'transcript'} onClick={() => show('transcript')} label={t('editor.transcript')} icon={Captions} testId="sheet-tab-transcript" />
         {TABS.map(({ id, icon }) => (
           <TabButton
             key={id}

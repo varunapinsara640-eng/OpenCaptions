@@ -72,7 +72,7 @@ export function matchLocale(langs: readonly (string | null | undefined)[]): Loca
   for (const raw of langs) {
     if (!raw) continue
     const lang = raw.trim
-    const exact = LOCALES.find((l) => l.tag.toLowerCase === lang.toLowerCase)
+    const exact = LOCALES.find((l) => l.tag.toLowerCase() === lang.toLowerCase())
     if (exact) return exact.id
     const base = lang.split(/[-_]/)[0].toLowerCase
     const byBase = LOCALES.find((l) => l.tag.split('-')[0] === base)
@@ -100,7 +100,7 @@ export function detectLocale(): Locale {
 }
 
 let locale: Locale = 'en'
-const listeners = new Set<() => void>
+const listeners = new Set<() => void>()
 
 /** Mirror the locale onto <html lang dir> (screen readers, font shaping, logical CSS). */
 function applyDocument(l: Locale): void {
@@ -115,7 +115,7 @@ function applyDocument(l: Locale): void {
 function commit(l: Locale): void {
   locale = l
   applyDocument(l)
-  listeners.forEach((f) => f)
+  listeners.forEach((f) => f())
 }
 
 /**
@@ -220,10 +220,10 @@ export function useLocale(): Locale {
   return useSyncExternalStore(
     (f) => {
       listeners.add(f)
-      return  => listeners.delete(f)
+      return  () => listeners.delete(f)
     },
-     => locale,
-     => locale,
+     () => locale,
+     () => locale,
   )
 }
 

@@ -99,7 +99,7 @@ export async function transcribeAudioWithGroq(
   const wavBase64 = float32ToWavBase64(audio, 16000)
 
   const prompt = [
-    `Transcribe this audio accurately in language "${lang}".`,
+    `Transcribe this Sinhala audio with timestamps per short phrase (3-4 words) in [mm:ss - mm:ss] text format, matching exact spoken timing. in language "${lang}".`,
     'Return ONLY JSON in this format:',
     '{"segments":[{"start":0.0,"end":2.0,"text":"...","words":[{"word":"...","start":0.0,"end":0.4}]}]}',
     'Keep Sinhala spelling and joined characters exact; timestamps must be seconds from 0.00.',
@@ -160,7 +160,7 @@ export async function transcribeAudioWithGroq(
   if (!rawText.trim()) return []
 
   const cleaned = rawText.trim().replace(/^```(?:json)?\s*|\s*```$/gi, '')
-  const parsed = (() => { const __raw = String(cleaned ?? "").replace(/```json\s*|```/gi, "").trim(); try { return JSON.parse(__raw); } catch { return { text: __raw, segments: [{ start: 0, end: 5, text: __raw }] }; } })()
+  const parsed = buildTimedSegmentsFromRaw(cleaned, Number((globalThis as any).__audioDurationSec) || 30)
   const rawSegments: Array<{
     start?: unknown
     end?: unknown
